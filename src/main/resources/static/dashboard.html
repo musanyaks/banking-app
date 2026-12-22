@@ -14,8 +14,8 @@ form{display:flex;gap:8px;flex-wrap:wrap}table{width:100%;border-collapse:collap
 <script>
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let user=JSON.parse(sessionStorage.user||'null');
-async function api(path,method='GET',body){
-  const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',...(user&&{Authorization:'Bearer '+user.token})},body:body&&JSON.stringify(body)});
+async function api(path,method='GET',body,key){
+  const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json',...(user&&{Authorization:'Bearer '+user.token}),...(key&&{'Idempotency-Key':key})},body:body&&JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));
   if(!r.ok){if(r.status===401&&user)logout();
     throw Error(d.data?Object.values(d.data).join('. '):d.message||'Request failed ('+r.status+')')}
@@ -30,7 +30,8 @@ const select=(n,opts)=>`<select name="${n}">${opts.map(o=>Array.isArray(o)?`<opt
 const form=(id,html,btn)=>`<form id="${id}">${html}<button>${btn}</button></form>`;
 const txns=list=>table(['Date','Account','Type','Amount','Balance after','Details'],list.map(t=>[esc(t.createdAt?.slice(0,16).replace('T',' ')),esc(t.accountNumber),t.transactionType,t.amount,t.balanceAfter??'',esc(t.description)]));
 const act=(url,label,done)=>`<button data-url="${esc(url)}" data-done="${done||label+' done'}">${label}</button>`;
-function bind(id,fn){const f=$('#'+id);if(f)f.onsubmit=async e=>{e.preventDefault();try{await fn(Object.fromEntries(new FormData(f)));}catch(x){$('#msg').textContent=x.message}}}
+const newKey=()=>Date.now()+'-'+Math.random().toString(36).slice(2);
+function bind(id,fn){const f=$('#'+id);if(f)f.onsubmit=async e=>{e.preventDefault();try{await fn(Object.fromEntries(new FormData(f)),f.dataset.key||=newKey());}catch(x){$('#msg').textContent=x.message}}}
 async function done(text){await show(tab);$('#msg').textContent=text}
 
 const views={
@@ -38,7 +39,7 @@ const views={
    +card('Open an account',form('open',select('accountType',['SAVINGS','CHECKING','BUSINESS','FIXED_DEPOSIT'])+select('currency',['KES','USD']),'Open')),
    ()=>bind('open',async d=>{await api('/accounts','POST',d);done('Account opened. Visit a teller to deposit.')})]},
  Transfer:async()=>{const a=(await api('/accounts')).data.filter(x=>x.status==='ACTIVE');return [card('Send money',a.length?form('send',select('fromAccountNumber',a.map(x=>[x.accountNumber,x.accountNumber+' ('+x.currency+' '+x.balance+')']))+input('toAccountNumber','To account number').replace('<input','<input list="saved"')+`<datalist id="saved">${(await api('/beneficiaries')).data.map(b=>`<option value="${esc(b.accountNumber)}">${esc(b.name)}</option>`).join('')}</datalist>`+input('amount','Amount','number')+input('description','Note (optional)','text',false),'Transfer'):'<p>Open an account first.</p>'),
-   ()=>bind('send',async d=>{if(!confirm(`Send ${d.amount} to ${d.toAccountNumber}?`))return;await api('/transactions/transfer','POST',{...d,description:d.description||null});done('Transfer sent')})]},
+   ()=>bind('send',async(d,key)=>{if(!confirm(`Send ${d.amount} to ${d.toAccountNumber}?`))return;await api('/transactions/transfer','POST',{...d,description:d.description||null},key);done('Transfer sent')})]},
  History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;return [card('My transactions','<button id="csv">Download statement (CSV)</button>'+txns(list)),()=>$('#csv').onclick=()=>{
    const q=v=>{let s=String(v??'');if(/^[=+@\t\r]|^-(?!\d)/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
    const rows=[['Date','Reference','Account','Type','Amount','Balance','Details'],...list.map(t=>[t.createdAt,t.transactionReference,t.accountNumber,t.transactionType,t.amount,t.balanceAfter,t.description])];
@@ -49,9 +50,10 @@ const views={
    ()=>bind('pw',async d=>{await api('/me/password','PUT',d);done('Password changed')})]},
  Overview:async()=>{const m=(await api('/dashboard/metrics')).data;return [card('Bank overview (balance total mixes currencies)',table(['Users','Accounts','Active accounts','Transactions','Total balance'],[[m.totalUsers,m.totalAccounts,m.activeAccounts,m.totalTransactions,m.totalBalance]]))]},
  Teller:async()=>[card('Cash deposit or withdrawal',form('cash',select('kind',['deposit','withdraw'])+input('accountNumber','Account number')+input('amount','Amount','number'),'Submit')),
-   ()=>bind('cash',async({kind,...d})=>{if(!confirm(`${kind} ${d.amount} on ${d.accountNumber}?`))return;await api('/transactions/'+kind,'POST',d);done(kind+' completed')})],
+   ()=>bind('cash',async({kind,...d},key)=>{if(!confirm(`${kind} ${d.amount} on ${d.accountNumber}?`))return;await api('/transactions/'+kind,'POST',d,key);done(kind+' completed')})],
  Customers:async()=>[card('Customers',table(['Name','Username','Phone','Status','Action'],(await api('/bank/customers')).data.map(c=>[esc(c.firstName+' '+c.lastName),esc(c.username),esc(c.phoneNumber),c.status,c.status==='ACTIVE'?act(`/bank/customers/${c.id}/status?status=SUSPENDED`,'Suspend'):act(`/bank/customers/${c.id}/status?status=ACTIVE`,'Activate')])))],
  'All accounts':async()=>[card('All accounts',table(['Number','Owner','Type','Status','Balance','Action'],(await api('/bank/accounts')).data.map(a=>{const u=`/accounts/${a.accountNumber}/status?status=`;return [esc(a.accountNumber),esc(a.owner),a.accountType,a.status,a.currency+' '+a.balance,a.status==='ACTIVE'?act(u+'FROZEN','Freeze')+' '+act(u+'CLOSED','Close'):a.status==='CLOSED'?'':act(u+'ACTIVE','Activate')]})))],
+ 'Audit log':async()=>[card('Latest 100 actions',table(['Time','User','Action','Result'],(await api('/bank/audit')).data.map(l=>[esc(l.createdAt.slice(0,19).replace('T',' ')),esc(l.actor),esc(l.action),l.status])))],
  'All transactions':async()=>[card('Latest 100 transactions',txns((await api('/bank/transactions')).data))]
 };
 let tab;
@@ -71,7 +73,7 @@ function start(){
     return;
   }
   const staff=user.roles.some(r=>r!=='ROLE_CUSTOMER');
-  const tabs=staff?['Overview','Teller','Customers','All accounts','All transactions']:['Accounts','Transfer','Beneficiaries','History','Profile'];
+  const tabs=staff?['Overview','Teller','Customers','All accounts','All transactions','Audit log']:['Accounts','Transfer','Beneficiaries','History','Profile'];
   $('nav').innerHTML=tabs.map(t=>`<button>${t}</button>`).join('');
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.textContent));
   show(tabs[0]);

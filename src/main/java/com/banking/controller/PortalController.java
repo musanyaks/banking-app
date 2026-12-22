@@ -19,6 +19,12 @@ public class PortalController {
     private final UserRepository users;
     private final AccountRepository accounts;
     private final TransactionRepository transactions;
+    private final AuditLogRepository audit;
+
+    @GetMapping("/bank/audit")
+    public ApiResponse<List<AuditLog>> audit() {
+        return ApiResponse.success(audit.findTop100ByOrderByIdDesc(), "OK");
+    }
 
     @GetMapping("/me")
     public ApiResponse<UserResponse> me(@AuthenticationPrincipal UserDetails me) {
