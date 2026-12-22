@@ -13,6 +13,11 @@ import org.springframework.stereotype.Component;
 public class DataInitializer implements CommandLineRunner {
 
     private final RoleRepository roleRepository;
+    private final com.banking.repository.UserRepository users;
+    private final org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+    @org.springframework.beans.factory.annotation.Value("${BANK_ADMIN_PASSWORD:}")
+    private String adminPassword;
 
     @Override
     public void run(String... args) throws Exception {
@@ -23,6 +28,14 @@ public class DataInitializer implements CommandLineRunner {
                 roleRepository.save(role);
                 log.info("Created role: {}", roleName);
             }
+        }
+    
+        if (!adminPassword.isBlank() && !users.existsByUsername("bankadmin")) {
+            users.save(com.banking.entity.User.builder().username("bankadmin").email("admin@bank.local")
+                .password(encoder.encode(adminPassword)).firstName("Bank").lastName("Admin")
+                .phoneNumber("+254700000000").status(com.banking.entity.User.UserStatus.ACTIVE)
+                .roles(new java.util.HashSet<>(java.util.List.of(
+                    roleRepository.findByName(Role.RoleName.ROLE_ADMIN).orElseThrow()))).build());
         }
     }
 }

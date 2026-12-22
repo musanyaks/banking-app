@@ -17,6 +17,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     Boolean existsByAccountNumber(String accountNumber);
 
+    boolean existsByAccountNumberAndUserUsername(String accountNumber, String username);
+    boolean existsByIdAndUserUsername(Long id, String username);
+
     List<Account> findByUserId(Long userId);
 
     List<Account> findByStatus(Account.AccountStatus status);

@@ -31,6 +31,7 @@ public class TransactionController {
 
     private final TransactionService transactionService;
     private final UserRepository userRepository;
+    private final com.banking.repository.AccountRepository accountRepository;
 
     @PostMapping("/deposit")
     @Operation(summary = "Deposit money to account")
@@ -53,9 +54,13 @@ public class TransactionController {
     @PostMapping("/transfer")
     @Operation(summary = "Transfer money between accounts")
     public ResponseEntity<ApiResponse<TransactionResponse>> transfer(
-            @Valid @RequestBody TransferRequest request) {
+            @Valid @RequestBody TransferRequest request,
+            @AuthenticationPrincipal UserDetails me) {
+        if (!accountRepository.existsByAccountNumberAndUserUsername(request.getFromAccountNumber(), me.getUsername()))
+            throw new com.banking.exception.TransactionException("Source account not found");
 
         TransactionResponse transaction = transactionService.transfer(request);
+        transaction.setBalanceAfter(null); // do not reveal the recipient balance
         return ResponseEntity.ok(ApiResponse.success(transaction, "Transfer successful"));
     }
 
@@ -63,11 +68,14 @@ public class TransactionController {
     @Operation(summary = "Get transaction history for an account")
     public ResponseEntity<ApiResponse<Page<TransactionResponse>>> getAccountTransactions(
             @PathVariable Long accountId,
+            @AuthenticationPrincipal UserDetails me,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir) {
 
+        if (!accountRepository.existsByIdAndUserUsername(accountId, me.getUsername()))
+            throw new com.banking.exception.AccountException("Account not found");
         Sort sort = sortDir.equalsIgnoreCase("desc") ? 
             Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
         Pageable pageable = PageRequest.of(page, size, sort);

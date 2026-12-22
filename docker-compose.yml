@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   app:
     build: .
@@ -10,6 +8,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/banking_db
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
+      - BANK_ADMIN_PASSWORD=${BANK_ADMIN_PASSWORD:-}
       - APP_JWT_SECRET=YourSuperSecretKeyForJWTTokenGenerationMustBeAtLeast256BitsLong
     depends_on:
       - db

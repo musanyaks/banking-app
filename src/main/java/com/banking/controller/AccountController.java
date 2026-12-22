@@ -26,6 +26,7 @@ public class AccountController {
 
     private final AccountService accountService;
     private final UserRepository userRepository;
+    private final com.banking.repository.AccountRepository accountRepository;
 
     @PostMapping
     @Operation(summary = "Create a new bank account")
@@ -36,13 +37,17 @@ public class AccountController {
         User user = userRepository.findByUsername(userDetails.getUsername())
             .orElseThrow(() -> new RuntimeException("User not found"));
 
+        request.setInitialDeposit(java.math.BigDecimal.ZERO); // money enters only through a teller
         AccountResponse account = accountService.createAccount(user.getId(), request);
         return ResponseEntity.ok(ApiResponse.success(account, "Account created successfully"));
     }
 
     @GetMapping("/{accountNumber}")
     @Operation(summary = "Get account by account number")
-    public ResponseEntity<ApiResponse<AccountResponse>> getAccount(@PathVariable String accountNumber) {
+    public ResponseEntity<ApiResponse<AccountResponse>> getAccount(@PathVariable String accountNumber,
+            @AuthenticationPrincipal UserDetails me) {
+        if (!accountRepository.existsByAccountNumberAndUserUsername(accountNumber, me.getUsername()))
+            throw new com.banking.exception.AccountException("Account not found");
         AccountResponse account = accountService.getAccountByNumber(accountNumber);
         return ResponseEntity.ok(ApiResponse.success(account, "Account retrieved successfully"));
     }

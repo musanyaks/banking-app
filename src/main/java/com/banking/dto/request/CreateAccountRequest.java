@@ -10,7 +10,7 @@ public class CreateAccountRequest {
     @NotNull(message = "Account type is required")
     private Account.AccountType accountType;
 
-    @DecimalMin(value = "0.0", inclusive = false, message = "Initial deposit must be positive")
+    @DecimalMin(value = "0.0", inclusive = true, message = "Initial deposit must be positive")
     private BigDecimal initialDeposit = BigDecimal.ZERO;
 
     @Size(max = 3, message = "Currency code must be 3 characters")
