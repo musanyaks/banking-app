@@ -24,7 +24,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class MpesaController {
     private static final String SHORTCODE = "174379"; // public sandbox paybill
-    private final RestClient http = RestClient.create("https://sandbox.safaricom.co.ke");
+    private final RestClient http = RestClient.builder().baseUrl("https://sandbox.safaricom.co.ke").defaultHeader("User-Agent", "banking-app/1.0").build();
     private final AccountRepository accounts;
     private final MpesaPaymentRepository payments;
     private final TransactionService transactions;
