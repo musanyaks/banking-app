@@ -112,6 +112,17 @@ public class TransactionService {
             throw new InsufficientFundsException("Insufficient funds");
         }
 
+        if (!fromAccount.getCurrency().equals(toAccount.getCurrency())) {
+            throw new TransactionException("Both accounts must use the same currency");
+        }
+        // Daily limit per customer and currency, counted from midnight (server time)
+        BigDecimal limit = new BigDecimal(fromAccount.getCurrency().equals("KES") ? "100000" : "1000");
+        BigDecimal sent = transactionRepository.sentSince(fromAccount.getUser().getId(),
+            fromAccount.getCurrency(), java.time.LocalDate.now().atStartOfDay());
+        if (sent.add(request.getAmount()).compareTo(limit) > 0) {
+            throw new TransactionException("Daily transfer limit is " + fromAccount.getCurrency() + " " + limit);
+        }
+
         // Debit from source account
         Transaction debitTransaction = Transaction.builder()
             .transactionReference(generateTransactionReference())
