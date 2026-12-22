@@ -4,7 +4,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/banking_db
     username: postgres
-    password: your_password_here
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -24,7 +24,7 @@ server:
 
 app:
   jwt:
-    secret: YourSuperSecretKeyForJWTTokenGenerationMustBeAtLeast256BitsLong
+    secret: ${JWT_SECRET}
     expiration: 86400000
 
 springdoc:
@@ -46,7 +46,7 @@ management:
 logging:
   level:
     com.banking: INFO
-    org.springframework.security: DEBUG
+    org.springframework.security: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

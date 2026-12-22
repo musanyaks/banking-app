@@ -7,9 +7,9 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/banking_db
       - SPRING_DATASOURCE_USERNAME=postgres
-      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:?run setup-secrets.sh first}
       - BANK_ADMIN_PASSWORD=${BANK_ADMIN_PASSWORD:-}
-      - APP_JWT_SECRET=YourSuperSecretKeyForJWTTokenGenerationMustBeAtLeast256BitsLong
+      - APP_JWT_SECRET=${JWT_SECRET:?run setup-secrets.sh first}
     depends_on:
       - db
     networks:
@@ -22,11 +22,11 @@ services:
     environment:
       - POSTGRES_DB=banking_db
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - banking-network
     restart: unless-stopped
