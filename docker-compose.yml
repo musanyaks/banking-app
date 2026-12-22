@@ -8,6 +8,11 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/banking_db
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:?run setup-secrets.sh first}
+      - MPESA_KEY=${MPESA_KEY:-}
+      - MPESA_SECRET=${MPESA_SECRET:-}
+      - MPESA_PASSKEY=${MPESA_PASSKEY:-}
+      - MPESA_CALLBACK_URL=${MPESA_CALLBACK_URL:-}
+      - MPESA_CALLBACK_TOKEN=${MPESA_CALLBACK_TOKEN:-}
       - BANK_ADMIN_PASSWORD=${BANK_ADMIN_PASSWORD:-}
       - APP_JWT_SECRET=${JWT_SECRET:?run setup-secrets.sh first}
     depends_on:
