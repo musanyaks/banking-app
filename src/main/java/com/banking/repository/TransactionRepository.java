@@ -16,7 +16,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     // transfers out are stored as negative amounts
     @Query("SELECT COALESCE(-SUM(t.amount), 0) FROM Transaction t WHERE t.account.user.id = :userId " +
-        "AND t.account.currency = :currency AND t.amount < 0 AND t.createdAt >= :since")
+        "AND t.account.currency = :currency AND t.amount < 0 AND t.createdAt >= :since " +
+        "AND t.recipientAccount NOT IN (SELECT o.accountNumber FROM Account o WHERE o.user.id = :userId)")
     java.math.BigDecimal sentSince(@Param("userId") Long userId, @Param("currency") String currency,
         @Param("since") LocalDateTime since);
 

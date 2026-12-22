@@ -12,6 +12,7 @@ public class SavingsGoal {
     private Long id;
     private String owner;
     private String accountNumber;
+    private String goalAccountNumber;
     private String name;
     private BigDecimal target;
     private BigDecimal saved = BigDecimal.ZERO;
