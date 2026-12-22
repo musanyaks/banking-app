@@ -1,0 +1,93 @@
+package com.banking.controller;
+
+import com.banking.dto.request.LoginRequest;
+import com.banking.dto.request.RegisterRequest;
+import com.banking.dto.response.ApiResponse;
+import com.banking.dto.response.JwtResponse;
+import com.banking.dto.response.UserResponse;
+import com.banking.entity.Role;
+import com.banking.entity.User;
+import com.banking.repository.RoleRepository;
+import com.banking.repository.UserRepository;
+import com.banking.security.JwtUtils;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthenticationManager authenticationManager;
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PasswordEncoder encoder;
+    private final JwtUtils jwtUtils;
+
+    @PostMapping("/login")
+    public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
+        Authentication authentication = authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        String jwt = jwtUtils.generateJwtToken(authentication);
+
+        User user = userRepository.findByUsername(loginRequest.getUsername())
+            .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Set<String> roles = user.getRoles().stream()
+            .map(role -> role.getName().name())
+            .collect(Collectors.toSet());
+
+        return ResponseEntity.ok(JwtResponse.builder()
+            .token(jwt)
+            .id(user.getId())
+            .username(user.getUsername())
+            .email(user.getEmail())
+            .roles(roles)
+            .build());
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest signUpRequest) {
+        if (userRepository.existsByUsername(signUpRequest.getUsername())) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error("Error: Username is already taken!"));
+        }
+
+        if (userRepository.existsByEmail(signUpRequest.getEmail())) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error("Error: Email is already in use!"));
+        }
+
+        User user = User.builder()
+            .username(signUpRequest.getUsername())
+            .email(signUpRequest.getEmail())
+            .password(encoder.encode(signUpRequest.getPassword()))
+            .firstName(signUpRequest.getFirstName())
+            .lastName(signUpRequest.getLastName())
+            .phoneNumber(signUpRequest.getPhoneNumber())
+            .status(User.UserStatus.ACTIVE)
+            .build();
+
+        Set<Role> roles = new HashSet<>();
+        Role userRole = roleRepository.findByName(Role.RoleName.ROLE_CUSTOMER)
+            .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
+        roles.add(userRole);
+        user.setRoles(roles);
+
+        userRepository.save(user);
+
+        return ResponseEntity.ok(ApiResponse.success(UserResponse.fromEntity(user), "User registered successfully!"));
+    }
+}
