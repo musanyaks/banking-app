@@ -663,6 +663,5 @@ This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENS
 
 ---
 
-**Built with ❤️ using Spring Boot 3.2**
 
 For questions or support, please open an issue on GitHub.
