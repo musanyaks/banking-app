@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banking Application Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #3b82f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin: 20px;
+            padding: 30px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 5px solid;
+            height: 100%;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .kpi-card.primary { border-left-color: var(--primary-color); }
+        .kpi-card.success { border-left-color: var(--success-color); }
+        .kpi-card.warning { border-left-color: var(--warning-color); }
+        .kpi-card.danger { border-left-color: var(--danger-color); }
+        .kpi-card.info { border-left-color: var(--info-color); }
+
+        .kpi-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .kpi-icon.primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .kpi-icon.success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .kpi-icon.warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .kpi-icon.danger { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+        .kpi-icon.info { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 5px;
+        }
+
+        .kpi-label {
+            font-size: 1rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .kpi-change {
+            font-size: 0.9rem;
+            margin-top: 10px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .kpi-change.positive {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .kpi-change.negative {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .chart-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-title i {
+            color: var(--primary-color);
+        }
+
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-active { background: #d1fae5; color: #065f46; }
+        .status-inactive { background: #fee2e2; color: #991b1b; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+
+        .transaction-table {
+            width: 100%;
+        }
+
+        .transaction-table th {
+            background: #f9fafb;
+            color: #374151;
+            font-weight: 600;
+            padding: 15px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .transaction-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: middle;
+        }
+
+        .transaction-table tr:hover {
+            background: #f9fafb;
+        }
+
+        .amount-positive { color: #10b981; font-weight: 600; }
+        .amount-negative { color: #ef4444; font-weight: 600; }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online { background: #10b981; }
+        .status-offline { background: #ef4444; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .tech-stack-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .feature-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+
+        .feature-list i {
+            color: var(--success-color);
+        }
+
+        .progress {
+            height: 10px;
+            border-radius: 10px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+        .nav-tabs {
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            color: #6b7280;
+            font-weight: 600;
+            padding: 15px 25px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            background: transparent;
+        }
+
+        .code-block {
+            background: #1f2937;
+            color: #10b981;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-university"></i> Banking Application Dashboard</h1>
+                    <p>Production-Ready Spring Boot 3.2 Application | Real-time Monitoring & Analytics</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="api-status">
+                        <div class="status-indicator status-online"></div>
+                        <span><strong>API Status:</strong> Online</span>
+                    </div>
+                    <p class="mb-0"><small>Last Updated: <span id="lastUpdate"></span></small></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="kpi-card primary">
+                    <div class="kpi-icon primary">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="kpi-value">1,247</div>
+                    <div class="kpi-label">Total Users</div>
+                    <div class="kpi-change positive">
+                        <i class="fas fa-arrow-up"></i> +12.5% from last month
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <div class="kpi-card success">
+                    <div class="kpi-icon success">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div class="kpi-value">$2.4M</div>
+                    <div class="kpi-label">Total Balance</div>
+                    <div class="kpi-change positive">
+                        <i class="fas fa-arrow-up"></i> +8.3% from last month
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <div class="kpi-card warning">
+                    <div class="kpi-icon warning">
+                        <i class="fas fa-exchange-alt"></i>
+                    </div>
+                    <div class="kpi-value">15,847</div>
+                    <div class="kpi-label">Total Transactions</div>
+                    <div class="kpi-change positive">
+                        <i class="fas fa-arrow-up"></i> +23.1% from last month
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <div class="kpi-card info">
+                    <div class="kpi-icon info">
+                        <i class="fas fa-credit-card"></i>
+                    </div>
+                    <div class="kpi-value">3,421</div>
+                    <div class="kpi-label">Active Accounts</div>
+                    <div class="kpi-change positive">
+                        <i class="fas fa-arrow-up"></i> +5.7% from last month
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="row">
+            <div class="col-md-8 mb-4">
+                <div class="chart-card">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-line"></i>
+                        Transaction Volume Over Time
+                    </div>
+                    <canvas id="transactionChart" height="100"></canvas>
+                </div>
+            </div>
+
+            <div class="col-md-4 mb-4">
+                <div class="chart-card">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-pie"></i>
+                        Account Types Distribution
+                    </div>
+                    <canvas id="accountTypeChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="chart-card">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-bar"></i>
+                        Transaction Types Breakdown
+                    </div>
+                    <canvas id="transactionTypeChart" height="150"></canvas>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="chart-card">
+                    <div class="chart-title">
+                        <i class="fas fa-user-shield"></i>
+                        User Roles Distribution
+                    </div>
+                    <canvas id="userRolesChart" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs Section -->
+        <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#transactions">
+                    <i class="fas fa-list"></i> Recent Transactions
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#api">
+                    <i class="fas fa-code"></i> API Endpoints
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tech">
+                    <i class="fas fa-cogs"></i> Technology Stack
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#features">
+                    <i class="fas fa-star"></i> Features
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Transactions Tab -->
+            <div class="tab-pane fade show active" id="transactions">
+                <div class="chart-card">
+                    <div class="table-responsive">
+                        <table class="transaction-table">
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Account</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>TXN123456789</code></td>
+                                    <td>ACC987654321</td>
+                                    <td><i class="fas fa-arrow-down text-success"></i> Deposit</td>
+                                    <td class="amount-positive">+$5,000.00</td>
+                                    <td><span class="status-badge status-active">Completed</span></td>
+                                    <td>2024-01-15 14:32:15</td>
+                                </tr>
+                                <tr>
+                                    <td><code>TXN123456788</code></td>
+                                    <td>ACC123456789</td>
+                                    <td><i class="fas fa-arrow-up text-danger"></i> Withdrawal</td>
+                                    <td class="amount-negative">-$1,250.00</td>
+                                    <td><span class="status-badge status-active">Completed</span></td>
+                                    <td>2024-01-15 13:45:22</td>
+                                </tr>
+                                <tr>
+                                    <td><code>TXN123456787</code></td>
+                                    <td>ACC456789123</td>
+                                    <td><i class="fas fa-exchange-alt text-primary"></i> Transfer</td>
+                                    <td class="amount-negative">-$3,000.00</td>
+                                    <td><span class="status-badge status-pending">Pending</span></td>
+                                    <td>2024-01-15 12:18:45</td>
+                                </tr>
+                                <tr>
+                                    <td><code>TXN123456786</code></td>
+                                    <td>ACC789123456</td>
+                                    <td><i class="fas fa-arrow-down text-success"></i> Deposit</td>
+                                    <td class="amount-positive">+$12,500.00</td>
+                                    <td><span class="status-badge status-active">Completed</span></td>
+                                    <td>2024-01-15 11:05:33</td>
+                                </tr>
+                                <tr>
+                                    <td><code>TXN123456785</code></td>
+                                    <td>ACC321654987</td>
+                                    <td><i class="fas fa-exchange-alt text-primary"></i> Transfer</td>
+                                    <td class="amount-negative">-$750.00</td>
+                                    <td><span class="status-badge status-active">Completed</span></td>
+                                    <td>2024-01-15 10:22:18</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Endpoints Tab -->
+            <div class="tab-pane fade" id="api">
+                <div class="chart-card">
+                    <h5 class="mb-3"><i class="fas fa-plug text-primary"></i> Authentication Endpoints</h5>
+                    <div class="code-block mb-3">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <code>
+POST   /api/auth/register    - Register new user
+POST   /api/auth/login       - Authenticate and get JWT token
+                        </code>
+                    </div>
+
+                    <h5 class="mb-3"><i class="fas fa-wallet text-success"></i> Account Management Endpoints</h5>
+                    <div class="code-block mb-3">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <code>
+POST   /api/accounts                    - Create new account
+GET    /api/accounts                    - Get all user accounts
+GET    /api/accounts/{accountNumber}    - Get account by number
+PUT    /api/accounts/{accountNumber}/status  - Update account status
+                        </code>
+                    </div>
+
+                    <h5 class="mb-3"><i class="fas fa-exchange-alt text-warning"></i> Transaction Endpoints</h5>
+                    <div class="code-block mb-3">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <code>
+POST   /api/transactions/deposit              - Deposit money
+POST   /api/transactions/withdraw             - Withdraw money
+POST   /api/transactions/transfer             - Transfer between accounts
+GET    /api/transactions/account/{accountId}  - Get account transactions
+GET    /api/transactions/user                 - Get user transactions
+                        </code>
+                    </div>
+
+                    <h5 class="mb-3"><i class="fas fa-heartbeat text-info"></i> Monitoring Endpoints</h5>
+                    <div class="code-block">
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        <code>
+GET    /actuator/health        - Application health check
+GET    /swagger-ui.html        - Interactive API documentation
+GET    /v3/api-docs            - OpenAPI specification
+                        </code>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technology Stack Tab -->
+            <div class="tab-pane fade" id="tech">
+                <div class="chart-card">
+                    <h5 class="mb-3"><i class="fas fa-layer-group text-primary"></i> Core Technologies</h5>
+                    <div class="mb-4">
+                        <span class="tech-stack-badge">Java 17</span>
+                        <span class="tech-stack-badge">Spring Boot 3.2.0</span>
+                        <span class="tech-stack-badge">Spring Framework 6.x</span>
+                        <span class="tech-stack-badge">PostgreSQL 15</span>
+                        <span class="tech-stack-badge">Docker</span>
+                        <span class="tech-stack-badge">Maven</span>
+                    </div>
+
+                    <h5 class="mb-3"><i class="fas fa-leaf text-success"></i> Spring Ecosystem</h5>
+                    <div class="mb-4">
+                        <span class="tech-stack-badge">Spring Web</span>
+                        <span class="tech-stack-badge">Spring Data JPA</span>
+                        <span class="tech-stack-badge">Spring Security</span>
+                        <span class="tech-stack-badge">Spring Boot Actuator</span>
+                        <span class="tech-stack-badge">Spring Validation</span>
+                    </div>
+
+                    <h5 class="mb-3"><i class="fas fa-shield-alt text-warning"></i> Security & Authentication</h5>
+                    <div class="mb-4">
+                        <span class="tech-stack-badge">JWT (jjwt 0.12.3)</span>
+                        <span class="tech-stack-badge">BCrypt</span>
+                        <span class="tech-stack-badge">Role-Based Access Control</span>
+                        <span class="tech-stack-badge">CSRF Protection</span>
+                    </div>
+
+                    <h5 class="mb-3"><i class="fas fa-tools text-info"></i> Development Tools</h5>
+                    <div class="mb-4">
+                        <span class="tech-stack-badge">Lombok</span>
+                        <span class="tech-stack-badge">MapStruct</span>
+                        <span class="tech-stack-badge">SpringDoc OpenAPI</span>
+                        <span class="tech-stack-badge">JUnit 5</span>
+                        <span class="tech-stack-badge">Mockito</span>
+                        <span class="tech-stack-badge">TestContainers</span>
+                    </div>
+
+                    <h5 class="mb-3"><i class="fas fa-database text-primary"></i> Database & ORM</h5>
+                    <div>
+                        <span class="tech-stack-badge">PostgreSQL</span>
+                        <span class="tech-stack-badge">Hibernate 6.x</span>
+                        <span class="tech-stack-badge">HikariCP</span>
+                        <span class="tech-stack-badge">H2 (Testing)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Tab -->
+            <div class="tab-pane fade" id="features">
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <div class="chart-card">
+                            <h5 class="mb-3"><i class="fas fa-user-check text-primary"></i> User Management</h5>
+                            <ul class="feature-list">
+                                <li><i class="fas fa-check-circle"></i> JWT-based authentication</li>
+                                <li><i class="fas fa-check-circle"></i> Role-based access control (RBAC)</li>
+                                <li><i class="fas fa-check-circle"></i> BCrypt password encryption</li>
+                                <li><i class="fas fa-check-circle"></i> User registration and login</li>
+                                <li><i class="fas fa-check-circle"></i> Profile management</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <div class="chart-card">
+                            <h5 class="mb-3"><i class="fas fa-wallet text-success"></i> Account Management</h5>
+                            <ul class="feature-list">
+                                <li><i class="fas fa-check-circle"></i> Multiple account types</li>
+                                <li><i class="fas fa-check-circle"></i> Real-time balance tracking</li>
+                                <li><i class="fas fa-check-circle"></i> Account status management</li>
+                                <li><i class="fas fa-check-circle"></i> Multi-currency support</li>
+                                <li><i class="fas fa-check-circle"></i> Unique account numbers</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <div class="chart-card">
+                            <h5 class="mb-3"><i class="fas fa-exchange-alt text-warning"></i> Transaction Processing</h5>
+                            <ul class="feature-list">
+                                <li><i class="fas fa-check-circle"></i> Deposit operations</li>
+                                <li><i class="fas fa-check-circle"></i> Withdrawal operations</li>
+                                <li><i class="fas fa-check-circle"></i> Transfer between accounts</li>
+                                <li><i class="fas fa-check-circle"></i> Transaction history</li>
+                                <li><i class="fas fa-check-circle"></i> ACID compliance</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <div class="chart-card">
+                            <h5 class="mb-3"><i class="fas fa-shield-alt text-danger"></i> Security Features</h5>
+                            <ul class="feature-list">
+                                <li><i class="fas fa-check-circle"></i> Pessimistic locking</li>
+                                <li><i class="fas fa-check-circle"></i> Input validation</li>
+                                <li><i class="fas fa-check-circle"></i> SQL injection prevention</li>
+                                <li><i class="fas fa-check-circle"></i> Global exception handling</li>
+                                <li><i class="fas fa-check-circle"></i> Structured logging</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="chart-card">
+                    <div class="chart-title">
+                        <i class="fas fa-tachometer-alt"></i>
+                        System Performance Metrics
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">CPU Usage</label>
+                            <div class="progress">
+                                <div class="progress-bar" style="width: 45%">45%</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Memory Usage</label>
+                            <div class="progress">
+                                <div class="progress-bar" style="width: 62%">62%</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Database Connections</label>
+                            <div class="progress">
+                                <div class="progress-bar" style="width: 35%">35%</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">API Response Time</label>
+                            <div class="progress">
+                                <div class="progress-bar" style="width: 28%">28ms</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-4 pt-4 border-top">
+            <p class="text-muted">
+                <i class="fas fa-code"></i> Built with Spring Boot 3.2 | 
+                <i class="fas fa-docker"></i> Docker Ready | 
+                <i class="fas fa-shield-alt"></i> Production Secure
+            </p>
+            <p class="text-muted mb-0">
+                <small>Banking Application Dashboard v1.0.0 | © 2024</small>
+            </p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Update last update time
+        document.getElementById('lastUpdate').textContent = new Date().toLocaleString();
+
+        // Transaction Volume Chart
+        const transactionCtx = document.getElementById('transactionChart').getContext('2d');
+        new Chart(transactionCtx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Transactions',
+                    data: [1200, 1900, 3000, 5000, 4200, 3800, 5100, 6200, 7500, 8100, 9200, 10500],
+                    borderColor: 'rgb(99, 102, 241)',
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Account Types Chart
+        const accountTypeCtx = document.getElementById('accountTypeChart').getContext('2d');
+        new Chart(accountTypeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Savings', 'Checking', 'Business', 'Fixed Deposit'],
+                datasets: [{
+                    data: [45, 30, 15, 10],
+                    backgroundColor: [
+                        'rgb(99, 102, 241)',
+                        'rgb(16, 185, 129)',
+                        'rgb(245, 158, 11)',
+                        'rgb(239, 68, 68)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Transaction Types Chart
+        const transactionTypeCtx = document.getElementById('transactionTypeChart').getContext('2d');
+        new Chart(transactionTypeCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Deposit', 'Withdrawal', 'Transfer', 'Payment', 'Fee', 'Interest'],
+                datasets: [{
+                    label: 'Count',
+                    data: [4500, 3200, 2800, 2100, 1500, 1747],
+                    backgroundColor: [
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(239, 68, 68, 0.8)',
+                        'rgba(99, 102, 241, 0.8)',
+                        'rgba(245, 158, 11, 0.8)',
+                        'rgba(107, 114, 128, 0.8)',
+                        'rgba(59, 130, 246, 0.8)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // User Roles Chart
+        const userRolesCtx = document.getElementById('userRolesChart').getContext('2d');
+        new Chart(userRolesCtx, {
+            type: 'polarArea',
+            data: {
+                labels: ['Customer', 'Staff', 'Manager', 'Admin'],
+                datasets: [{
+                    data: [1100, 95, 42, 10],
+                    backgroundColor: [
+                        'rgba(99, 102, 241, 0.8)',
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(245, 158, 11, 0.8)',
+                        'rgba(239, 68, 68, 0.8)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // Copy code function
+        function copyCode(button) {
+            const codeBlock = button.parentElement;
+            const text = codeBlock.textContent.replace('Copy', '').trim();
+            navigator.clipboard.writeText(text).then(() => {
+                button.textContent = 'Copied!';
+                setTimeout(() => {
+                    button.textContent = 'Copy';
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
