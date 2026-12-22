@@ -33,11 +33,26 @@ public class AuthController {
     private final RoleRepository roleRepository;
     private final PasswordEncoder encoder;
     private final JwtUtils jwtUtils;
+    // username -> {failed attempts, time of last failure}; resets when the app restarts
+    private final java.util.Map<String, long[]> failures = new java.util.concurrent.ConcurrentHashMap<>();
 
     @PostMapping("/login")
     public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
-        Authentication authentication = authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
+        String key = loginRequest.getUsername();
+        long now = System.currentTimeMillis();
+        long[] f = failures.get(key);
+        if (f != null && now - f[1] > 900_000) { failures.remove(key); f = null; }
+        if (f != null && f[0] >= 5)
+            return ResponseEntity.status(429).body(ApiResponse.error("Too many attempts. Try again in 15 minutes."));
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(key, loginRequest.getPassword()));
+        } catch (org.springframework.security.core.AuthenticationException e) {
+            failures.merge(key, new long[]{1, now}, (old, x) -> new long[]{old[0] + 1, now});
+            throw e;
+        }
+        failures.remove(key);
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String jwt = jwtUtils.generateJwtToken(authentication);

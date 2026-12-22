@@ -37,10 +37,16 @@ const views={
  Accounts:async()=>{const a=(await api('/accounts')).data;return [card('My accounts',table(['Number','Type','Status','Balance'],a.map(x=>[esc(x.accountNumber),x.accountType,x.status,x.currency+' '+x.balance])))
    +card('Open an account',form('open',select('accountType',['SAVINGS','CHECKING','BUSINESS','FIXED_DEPOSIT'])+select('currency',['KES','USD']),'Open')),
    ()=>bind('open',async d=>{await api('/accounts','POST',d);done('Account opened. Visit a teller to deposit.')})]},
- Transfer:async()=>{const a=(await api('/accounts')).data.filter(x=>x.status==='ACTIVE');return [card('Send money',a.length?form('send',select('fromAccountNumber',a.map(x=>[x.accountNumber,x.accountNumber+' ('+x.currency+' '+x.balance+')']))+input('toAccountNumber','To account number')+input('amount','Amount','number')+input('description','Note (optional)','text',false),'Transfer'):'<p>Open an account first.</p>'),
+ Transfer:async()=>{const a=(await api('/accounts')).data.filter(x=>x.status==='ACTIVE');return [card('Send money',a.length?form('send',select('fromAccountNumber',a.map(x=>[x.accountNumber,x.accountNumber+' ('+x.currency+' '+x.balance+')']))+input('toAccountNumber','To account number').replace('<input','<input list="saved"')+`<datalist id="saved">${(await api('/beneficiaries')).data.map(b=>`<option value="${esc(b.accountNumber)}">${esc(b.name)}</option>`).join('')}</datalist>`+input('amount','Amount','number')+input('description','Note (optional)','text',false),'Transfer'):'<p>Open an account first.</p>'),
    ()=>bind('send',async d=>{if(!confirm(`Send ${d.amount} to ${d.toAccountNumber}?`))return;await api('/transactions/transfer','POST',{...d,description:d.description||null});done('Transfer sent')})]},
- History:async()=>[card('My transactions',txns((await api('/transactions/user?size=100')).data.content))],
- Profile:async()=>{const p=(await api('/me')).data;return [card('My profile',table(['Name','Username','Email','Phone','Status'],[[p.firstName+' '+p.lastName,p.username,p.email,p.phoneNumber,p.status].map(esc)]))]},
+ History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;return [card('My transactions','<button id="csv">Download statement (CSV)</button>'+txns(list)),()=>$('#csv').onclick=()=>{
+   const q=v=>{let s=String(v??'');if(/^[=+@\t\r]|^-(?!\d)/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+   const rows=[['Date','Reference','Account','Type','Amount','Balance','Details'],...list.map(t=>[t.createdAt,t.transactionReference,t.accountNumber,t.transactionType,t.amount,t.balanceAfter,t.description])];
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='statement.csv';a.click()}]},
+ Beneficiaries:async()=>{const list=(await api('/beneficiaries')).data;return [card('Save a beneficiary',form('ben',input('name','Name')+input('accountNumber','Account number'),'Save'))+card('Saved',table(['Name','Account','Action'],list.map(b=>[esc(b.name),esc(b.accountNumber),`<button data-del="${b.id}">Remove</button>`]))),
+   ()=>{bind('ben',async d=>{await api('/beneficiaries','POST',d);done('Saved')});document.querySelectorAll('[data-del]').forEach(x=>x.onclick=async()=>{if(!confirm('Remove?'))return;try{await api('/beneficiaries/'+x.dataset.del,'DELETE');done('Removed')}catch(e){$('#msg').textContent=e.message}})}]},
+ Profile:async()=>{const p=(await api('/me')).data;return [card('My profile',table(['Name','Username','Email','Phone','Status'],[[p.firstName+' '+p.lastName,p.username,p.email,p.phoneNumber,p.status].map(esc)]))+card('Change password',form('pw',input('currentPassword','Current password','password')+input('newPassword','New password','password'),'Change')),
+   ()=>bind('pw',async d=>{await api('/me/password','PUT',d);done('Password changed')})]},
  Overview:async()=>{const m=(await api('/dashboard/metrics')).data;return [card('Bank overview (balance total mixes currencies)',table(['Users','Accounts','Active accounts','Transactions','Total balance'],[[m.totalUsers,m.totalAccounts,m.activeAccounts,m.totalTransactions,m.totalBalance]]))]},
  Teller:async()=>[card('Cash deposit or withdrawal',form('cash',select('kind',['deposit','withdraw'])+input('accountNumber','Account number')+input('amount','Amount','number'),'Submit')),
    ()=>bind('cash',async({kind,...d})=>{if(!confirm(`${kind} ${d.amount} on ${d.accountNumber}?`))return;await api('/transactions/'+kind,'POST',d);done(kind+' completed')})],
@@ -65,7 +71,7 @@ function start(){
     return;
   }
   const staff=user.roles.some(r=>r!=='ROLE_CUSTOMER');
-  const tabs=staff?['Overview','Teller','Customers','All accounts','All transactions']:['Accounts','Transfer','History','Profile'];
+  const tabs=staff?['Overview','Teller','Customers','All accounts','All transactions']:['Accounts','Transfer','Beneficiaries','History','Profile'];
   $('nav').innerHTML=tabs.map(t=>`<button>${t}</button>`).join('');
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.textContent));
   show(tabs[0]);
