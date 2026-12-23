@@ -63,6 +63,7 @@ const views={
    list.filter(t=>(t.amount<0||t.transactionType==='WITHDRAWAL')&&!own.has(t.recipientAccountNumber??t.recipientAccount)&&!(t.description||'').startsWith('Savings goal:')).forEach(t=>{const k=(t.createdAt||'').slice(0,7)+'|'+t.transactionType+'|'+(cur[t.accountNumber]||'');sums[k]=(sums[k]||0)+Math.abs(t.amount)});
    const rows=Object.entries(sums).sort().reverse(),max={};rows.forEach(([k,v])=>{const c=k.split('|')[2];max[c]=Math.max(max[c]||0,v)});
    return [card('Money out, from your latest 100 transactions',table(['Month','Type','Amount',''],rows.map(([k,v])=>{const [m,type,c]=k.split('|');return [m,type,c+' '+v.toFixed(2),`<progress value="${v}" max="${max[c]}"></progress>`]})))+card('Recent activity',table(['When','What happened'],list.slice(0,10).map(t=>[esc((t.createdAt||'').slice(0,16).replace('T',' ')),`${t.amount<0||t.transactionType==='WITHDRAWAL'?'Money out':'Money in'}: ${Math.abs(t.amount)} ${cur[t.accountNumber]||''} on ${esc(t.accountNumber)}`])))]},
+ Notifications:async()=>{const list=(await api('/notifications')).data;if(list.length)localStorage['seen:'+user.username]=list[0].id;badge(0);return [card('Notifications',table(['Time','Message'],list.map(n=>[esc(n.createdAt.slice(0,16).replace('T',' ')),esc(n.message)])))]},
  History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;let shown=list;return [card('My transactions',`<p><input id="q" placeholder="Search" aria-label="Search"> From <input id="from" type="date"> To <input id="to" type="date"> <button id="csv">CSV</button> <button id="print">Print / PDF</button></p><div id="rows">${txns(list)}</div>`),()=>{
    ['q','from','to'].forEach(id=>$('#'+id).oninput=()=>{const q=$('#q').value.toLowerCase(),f=$('#from').value,t=$('#to').value;
      shown=list.filter(x=>{const d=(x.createdAt||'').slice(0,10);return (!f||d>=f)&&(!t||d<=t)&&[x.accountNumber,x.transactionType,x.description,x.amount,x.transactionReference].join(' ').toLowerCase().includes(q)});
@@ -100,6 +101,9 @@ async function show(name){
     document.querySelectorAll('[data-url]').forEach(b=>b.onclick=async()=>{if(!confirm(b.textContent+'?'))return;try{await api(b.dataset.url,'PUT');done(b.dataset.done)}catch(x){$('#msg').textContent=x.message}});
   }catch(x){$('#msg').textContent=x.message}
 }
+function badge(n){const b=[...document.querySelectorAll('nav button')].find(x=>x.dataset.tab==='Notifications');if(b)b.textContent='Notifications'+(n?' ('+n+')':'')}
+async function poll(){if(!user||tab==='Notifications')return;try{const list=(await api('/notifications')).data,seen=+localStorage['seen:'+user.username]||0;badge(list.filter(n=>n.id>seen).length)}catch(e){}}
+setInterval(poll,20000);
 function start(){
   $('#msg').textContent='';$('nav').innerHTML='';$('#out').hidden=!user;$('#who').textContent=user?user.username:'';
   if(!user){
@@ -114,9 +118,10 @@ function start(){
   if(staff&&!user.roles.includes('ROLE_ADMIN'))tabs=tabs.filter(t=>t!=='Users'&&t!=='Audit log');
   const boss=user.roles.some(r=>r==='ROLE_ADMIN'||r==='ROLE_MANAGER');
   document.body.classList.toggle('plain',staff&&!boss);
-  $('nav').innerHTML=tabs.map(t=>`<button>${t}</button>`).join('');
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.textContent));
+  $('nav').innerHTML=[...tabs,'Notifications'].map(t=>`<button data-tab="${t}">${t}</button>`).join('');
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
   show(tabs[0]);
+  poll();
 }
 start();
 </script></body></html>
