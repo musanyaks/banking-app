@@ -33,6 +33,7 @@ public class AuthController {
     private final RoleRepository roleRepository;
     private final PasswordEncoder encoder;
     private final JwtUtils jwtUtils;
+    private final com.banking.repository.RecoveryCodeRepository recoveryCodes;
     private final com.banking.repository.TwoFactorRepository twoFactor;
     // username -> {failed attempts, time of last failure}; resets when the app restarts
     private final java.util.Map<String, long[]> failures = new java.util.concurrent.ConcurrentHashMap<>();
@@ -51,7 +52,9 @@ public class AuthController {
                 new UsernamePasswordAuthenticationToken(key, loginRequest.getPassword()));
             var second = twoFactor.findById(authentication.getName()).filter(t -> t.isEnabled());
             if (second.isPresent() && !com.banking.security.Totp.matches(second.get().getSecret(),
-                    String.valueOf(loginRequest.getCode())))
+                    String.valueOf(loginRequest.getCode()))
+                    && recoveryCodes.use(authentication.getName(),
+                        RecoveryController.hash(String.valueOf(loginRequest.getCode()))) != 1)
                 throw new org.springframework.security.authentication.BadCredentialsException("Wrong code");
         } catch (org.springframework.security.core.AuthenticationException e) {
             failures.merge(key, new long[]{1, now}, (old, x) -> new long[]{old[0] + 1, now});

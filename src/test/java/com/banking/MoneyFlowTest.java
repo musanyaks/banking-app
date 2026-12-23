@@ -85,6 +85,18 @@ class MoneyFlowTest {
     }
 
     @Test
+    void recoveryCodeResetsPasswordOnlyOnce() throws Exception {
+        String token = customer();
+        String name = call(get("/api/me"), token, null, 200).path("data").path("username").asText();
+        String code = call(post("/api/me/recovery-codes"), token, Map.of("password", "Customer@2026"), 200)
+            .path("data").get(0).asText();
+        var body = Map.of("username", name, "code", code, "newPassword", "Changed@2026");
+        call(post("/api/auth/reset"), null, body, 200);
+        call(post("/api/auth/reset"), null, body, 400);
+        login(name, "Changed@2026");
+    }
+
+    @Test
     void transfersAreOwnerOnlyAndNotRepeated() throws Exception {
         String a = customer(), b = customer();
         String from = funded(a, 1000), to = account(b);
