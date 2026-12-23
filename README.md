@@ -1,8 +1,14 @@
-# 🏦 Banking App
+<h1 align="center">🏦 Banking App</h1>
 
-![Java](https://img.shields.io/badge/Java-17-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-blue) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
+<p align="center">
+  <a href="https://github.com/musanyaks/banking-app/actions/workflows/ci.yml"><img src="https://github.com/musanyaks/banking-app/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Java-17-orange" alt="Java">
+  <img src="https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/PostgreSQL-15-blue" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED" alt="Docker">
+</p>
 
-A full-stack banking system with separate **customer** and **bank staff** portals and M-Pesa sandbox top-ups. Built with Java and Spring Boot as a learning project; **not for real money**.
+<p align="center">A full-stack banking system with separate <b>customer</b> and <b>bank staff</b> portals and M-Pesa sandbox top-ups. Built with Java and Spring Boot as a learning project; <b>not for real money</b>.</p>
 
 ## 📋 Contents
 
@@ -12,13 +18,15 @@ A full-stack banking system with separate **customer** and **bank staff** portal
 
 | Customers | Bank staff |
 |---|---|
-| Register and log in | Bank overview |
-| Open accounts | Teller deposits and withdrawals |
-| Transfers with a daily limit | Suspend or activate customers |
-| Saved beneficiaries | Freeze or close accounts |
-| Savings goals with their own accounts | Latest transactions |
-| History and CSV statements | Audit log |
-| M-Pesa top-up (sandbox) | |
+| Accounts and transfers with daily limits | Teller deposits and withdrawals |
+| Beneficiaries and standing orders | Staff, manager and admin roles |
+| Savings goals with their own accounts | Loan approval |
+| Loans and repayments | Reversals with maker-checker |
+| Bills and airtime (simulated) | Fraud alerts |
+| M-Pesa top-up (sandbox) | Double-entry ledger check |
+| Search, CSV, print and spending insights | Customer and account management |
+| Two-factor login | Audit log |
+| Notifications and support chat | Notifications and support replies |
 
 **Security:** JWT authentication, role-based access, account ownership checks, BCrypt password hashing, login lockout, duplicate-payment protection and secrets kept out of the code.
 
@@ -126,9 +134,11 @@ curl -X POST http://localhost:8081/api/transactions/transfer \
   -d '{"fromAccountNumber":"ACC...","toAccountNumber":"ACC...","amount":250}'
 ```
 
+The API also includes `/api/loans`, `/api/standing-orders`, `/api/notifications`, `/api/support`, `/api/me/2fa` and, for staff, `/api/bank/loans`, `/reversals`, `/alerts`, `/users`, `/support` and `/ledger/mismatches`. See Swagger for details.
+
 ## 🔐 Security
 
-- **Roles:** customer, staff, manager and admin. The three bank roles share the staff portal.
+- **Roles:** staff handle the teller desk; managers also approve loans and reversals; admins also manage users and view the audit log.
 - **Passwords:** hashed with BCrypt, with complexity rules at registration.
 - **Ownership checks:** customers can only use their own accounts.
 - **Login lockout:** five failed attempts block the username for 15 minutes.
@@ -170,11 +180,12 @@ MPESA_CALLBACK_TOKEN=
 
 ## 🗺 Roadmap
 
-- [ ] Automated tests and CI
-- [ ] Bill payments, standing orders and loans
-- [ ] Two-factor login and password reset
-- [ ] Double-entry ledger
+- [ ] Flyway database migrations
+- [ ] Password reset and two-factor recovery codes
+- [ ] KYC
+- [ ] Virtual cards
+- [ ] React or Next.js front end, then mobile
 
 ## ⚠️ Known limitations
 
-A learning project without independent security review. Login lockout resets on restart, and balances are updated directly rather than through a ledger.
+A learning project without independent security review. The ledger checks balances rather than deriving them, login lockout resets on restart, and automated tests cover only the main money and role rules.
