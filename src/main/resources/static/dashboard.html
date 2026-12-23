@@ -90,6 +90,7 @@ const views={
  Users:async()=>[card('New staff user',form('staff',input('firstName','First name')+input('lastName','Last name')+input('username','Username')+input('email','Email','email')+input('phoneNumber','Phone')+input('password','Password','password')+select('role',[['ROLE_STAFF','Staff'],['ROLE_MANAGER','Manager'],['ROLE_ADMIN','Admin']]),'Create'))
    +card('Staff users',table(['Name','Username','Role','Status','Action'],(await api('/bank/users')).data.map(u=>[esc(u.firstName+' '+u.lastName),esc(u.username),esc([...u.roles].join(', ').replace(/ROLE_/g,'')),u.status,u.username===user.username?'':u.status==='ACTIVE'?act(`/bank/users/${u.id}/status?status=SUSPENDED`,'Suspend'):act(`/bank/users/${u.id}/status?status=ACTIVE`,'Activate')]))),
    ()=>bind('staff',async d=>{await api('/bank/users','POST',d);done('User created')})],
+ Alerts:async()=>[card('Flagged in the last 24 hours',table(['Time','Reason','Account','Amount','Reference'],(await api('/bank/alerts')).data.map(f=>[esc(f.time.slice(0,19).replace('T',' ')),esc(f.rule),esc(f.account),f.amount,esc(f.reference)])))],
  'All transactions':async()=>[card('Latest 100 transactions',txns((await api('/bank/transactions')).data))]
 };
 let tab;
@@ -109,7 +110,7 @@ function start(){
     return;
   }
   const staff=user.roles.some(r=>r!=='ROLE_CUSTOMER');
-  let tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Ledger','Audit log','Users','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','Insights','History','Profile'];
+  let tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Alerts','Ledger','Audit log','Users','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','Insights','History','Profile'];
   if(staff&&!user.roles.includes('ROLE_ADMIN'))tabs=tabs.filter(t=>t!=='Users'&&t!=='Audit log');
   const boss=user.roles.some(r=>r==='ROLE_ADMIN'||r==='ROLE_MANAGER');
   document.body.classList.toggle('plain',staff&&!boss);
