@@ -73,6 +73,18 @@ class MoneyFlowTest {
     }
 
     @Test
+    void staffCannotApproveLoansOrManageUsers() throws Exception {
+        String admin = login("bankadmin", "Admin@Test1");
+        call(post("/api/bank/users"), admin, Map.of("username", "teller1", "email", "teller1@example.com",
+            "password", "Teller@2026", "firstName", "Tina", "lastName", "Teller",
+            "phoneNumber", "+254712345678", "role", "ROLE_STAFF"), 200);
+        String teller = login("teller1", "Teller@2026");
+        call(get("/api/bank/customers"), teller, null, 200);
+        call(get("/api/bank/users"), teller, null, 400);
+        call(put("/api/bank/loans/1?approve=true"), teller, null, 400);
+    }
+
+    @Test
     void transfersAreOwnerOnlyAndNotRepeated() throws Exception {
         String a = customer(), b = customer();
         String from = funded(a, 1000), to = account(b);

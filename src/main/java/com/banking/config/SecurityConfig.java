@@ -62,6 +62,10 @@ public class SecurityConfig {
                     .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                     .requestMatchers("/actuator/health").permitAll()
                     .requestMatchers("/error").permitAll()
+                    .requestMatchers("/api/bank/users/**","/api/bank/users","/api/bank/audit").hasAuthority("ROLE_ADMIN")
+                    .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/bank/loans/*",
+                        "/api/bank/reversals/*", "/api/bank/customers/*/status",
+                        "/api/accounts/*/status").hasAnyAuthority("ROLE_ADMIN","ROLE_MANAGER")
                     .requestMatchers("/api/bank/**","/api/dashboard/**","/api/transactions/deposit",
                         "/api/transactions/withdraw","/api/accounts/*/status").hasAnyAuthority("ROLE_ADMIN","ROLE_MANAGER","ROLE_STAFF")
                     .anyRequest().authenticated()

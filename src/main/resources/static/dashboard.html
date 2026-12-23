@@ -7,6 +7,7 @@ input,select,button{padding:9px;border-radius:6px;border:1px solid #8886;font:in
 button{background:#2563eb;color:#fff;cursor:pointer}
 section{border:1px solid #8884;border-radius:10px;padding:14px;margin:14px 0;overflow-x:auto}
 form{display:flex;gap:8px;flex-wrap:wrap}table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #8884;text-align:left}
+body.plain [data-url]{display:none}
 #msg{color:#d97706;min-height:1.4em}
 @media print{nav,#out,p input,p button{display:none}section{border:0}}
 </style></head><body>
@@ -86,6 +87,9 @@ const views={
    +card('Requests',table(['Reference','Reason','Requested by','Decided by','Status','Action'],(await api('/bank/reversals')).data.map(r=>[esc(r.reference),esc(r.reason),esc(r.requestedBy),esc(r.decidedBy),r.status,r.status==='PENDING'?act(`/bank/reversals/${r.id}?approve=true`,'Approve')+' '+act(`/bank/reversals/${r.id}?approve=false`,'Reject'):'']))),
    ()=>bind('rev',async d=>{await api('/bank/reversals','POST',d);done('Request sent')})],
  Ledger:async()=>{const bad=(await api('/bank/ledger/mismatches')).data;return [card('Balance check',bad.length?'<p>These balances do not match the ledger:</p>'+table(['Account'],bad.map(n=>[esc(n)])):'<p>All balances match the ledger.</p>')]},
+ Users:async()=>[card('New staff user',form('staff',input('firstName','First name')+input('lastName','Last name')+input('username','Username')+input('email','Email','email')+input('phoneNumber','Phone')+input('password','Password','password')+select('role',[['ROLE_STAFF','Staff'],['ROLE_MANAGER','Manager'],['ROLE_ADMIN','Admin']]),'Create'))
+   +card('Staff users',table(['Name','Username','Role','Status','Action'],(await api('/bank/users')).data.map(u=>[esc(u.firstName+' '+u.lastName),esc(u.username),esc([...u.roles].join(', ').replace(/ROLE_/g,'')),u.status,u.username===user.username?'':u.status==='ACTIVE'?act(`/bank/users/${u.id}/status?status=SUSPENDED`,'Suspend'):act(`/bank/users/${u.id}/status?status=ACTIVE`,'Activate')]))),
+   ()=>bind('staff',async d=>{await api('/bank/users','POST',d);done('User created')})],
  'All transactions':async()=>[card('Latest 100 transactions',txns((await api('/bank/transactions')).data))]
 };
 let tab;
@@ -105,7 +109,10 @@ function start(){
     return;
   }
   const staff=user.roles.some(r=>r!=='ROLE_CUSTOMER');
-  const tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Ledger','Audit log','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','Insights','History','Profile'];
+  let tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Ledger','Audit log','Users','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','Insights','History','Profile'];
+  if(staff&&!user.roles.includes('ROLE_ADMIN'))tabs=tabs.filter(t=>t!=='Users'&&t!=='Audit log');
+  const boss=user.roles.some(r=>r==='ROLE_ADMIN'||r==='ROLE_MANAGER');
+  document.body.classList.toggle('plain',staff&&!boss);
   $('nav').innerHTML=tabs.map(t=>`<button>${t}</button>`).join('');
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.textContent));
   show(tabs[0]);
