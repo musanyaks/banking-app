@@ -19,6 +19,10 @@ public class DataInitializer implements CommandLineRunner {
     @org.springframework.beans.factory.annotation.Value("${BANK_ADMIN_PASSWORD:}")
     private String adminPassword;
 
+    // second staff member, so one person cannot both request and approve
+    @org.springframework.beans.factory.annotation.Value("${BANK_CHECKER_PASSWORD:}")
+    private String checkerPassword;
+
     @Override
     public void run(String... args) throws Exception {
         // Initialize default roles
@@ -30,12 +34,16 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
     
-        if (!adminPassword.isBlank() && !users.existsByUsername("bankadmin")) {
-            users.save(com.banking.entity.User.builder().username("bankadmin").email("admin@bank.local")
-                .password(encoder.encode(adminPassword)).firstName("Bank").lastName("Admin")
-                .phoneNumber("+254700000000").status(com.banking.entity.User.UserStatus.ACTIVE)
-                .roles(new java.util.HashSet<>(java.util.List.of(
-                    roleRepository.findByName(Role.RoleName.ROLE_ADMIN).orElseThrow()))).build());
-        }
+        staff("bankadmin", "admin@bank.local", "+254700000000", adminPassword);
+        staff("bankchecker", "checker@bank.local", "+254700000001", checkerPassword);
+    }
+
+    private void staff(String name, String email, String phone, String password) {
+        if (password.isBlank() || users.existsByUsername(name)) return;
+        users.save(com.banking.entity.User.builder().username(name).email(email)
+            .password(encoder.encode(password)).firstName("Bank").lastName("Staff")
+            .phoneNumber(phone).status(com.banking.entity.User.UserStatus.ACTIVE)
+            .roles(new java.util.HashSet<>(java.util.List.of(
+                roleRepository.findByName(Role.RoleName.ROLE_ADMIN).orElseThrow()))).build());
     }
 }

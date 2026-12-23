@@ -63,6 +63,16 @@ class MoneyFlowTest {
     }
 
     @Test
+    void ledgerMatchesBalancesAfterATransfer() throws Exception {
+        String a = customer(), b = customer();
+        String from = funded(a, 500), to = account(b);
+        call(post("/api/transactions/transfer"), a,
+            Map.of("fromAccountNumber", from, "toAccountNumber", to, "amount", 120), 200);
+        assertEquals(0, call(get("/api/bank/ledger/mismatches"), login("bankadmin", "Admin@Test1"), null, 200)
+            .path("data").size());
+    }
+
+    @Test
     void transfersAreOwnerOnlyAndNotRepeated() throws Exception {
         String a = customer(), b = customer();
         String from = funded(a, 1000), to = account(b);

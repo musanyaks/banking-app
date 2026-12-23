@@ -20,6 +20,12 @@ public class PortalController {
     private final AccountRepository accounts;
     private final TransactionRepository transactions;
     private final AuditLogRepository audit;
+    private final LedgerRepository ledger;
+
+    @GetMapping("/bank/ledger/mismatches")
+    public ApiResponse<List<String>> mismatches() {
+        return ApiResponse.success(ledger.mismatches(), "OK");
+    }
 
     @GetMapping("/bank/audit")
     public ApiResponse<List<AuditLog>> audit() {
