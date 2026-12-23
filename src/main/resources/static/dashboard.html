@@ -66,8 +66,8 @@ const views={
  Notifications:async()=>{const list=(await api('/notifications')).data;if(list.length)localStorage['seen:'+user.username]=list[0].id;badge(0);return [card('Notifications',table(['Time','Message'],list.map(n=>[esc(n.createdAt.slice(0,16).replace('T',' ')),esc(n.message)])))]},
  Support:async()=>[card('Contact the bank',form('ask',input('text','Your message'),'Send')+table(['Time','From','Message'],(await api('/support')).data.map(m=>[esc(m.createdAt.slice(0,16).replace('T',' ')),esc(m.sender),esc(m.text)]))),
    ()=>bind('ask',async d=>{await api('/support','POST',d);done('Message sent')})],
- 'Customer messages':async()=>[card('Reply',form('reply',input('customer','Customer username')+input('text','Reply'),'Send'))+card('Latest messages',table(['Time','Customer','From','Message'],(await api('/bank/support')).data.map(m=>[esc(m.createdAt.slice(0,16).replace('T',' ')),esc(m.customer),esc(m.sender),esc(m.text)]))),
-   ()=>bind('reply',async d=>{await api('/bank/support','POST',d);done('Reply sent')})],
+ 'Customer messages':async()=>[card('Reply',form('reply',input('customer','Customer username')+input('text','Reply'),'Send'))+card('Latest messages',table(['Time','Customer','From','Message'],(await api('/bank/support')).data.map(m=>[esc(m.createdAt.slice(0,16).replace('T',' ')),`<button data-to="${esc(m.customer)}">${esc(m.customer)}</button>`,esc(m.sender),esc(m.text)]))),
+   ()=>{bind('reply',async d=>{await api('/bank/support','POST',d);done('Reply sent')});document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{$('#reply').customer.value=b.dataset.to;$('#reply').text.focus()})}],
  History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;let shown=list;return [card('My transactions',`<p><input id="q" placeholder="Search" aria-label="Search"> From <input id="from" type="date"> To <input id="to" type="date"> <button id="csv">CSV</button> <button id="print">Print / PDF</button></p><div id="rows">${txns(list)}</div>`),()=>{
    ['q','from','to'].forEach(id=>$('#'+id).oninput=()=>{const q=$('#q').value.toLowerCase(),f=$('#from').value,t=$('#to').value;
      shown=list.filter(x=>{const d=(x.createdAt||'').slice(0,10);return (!f||d>=f)&&(!t||d<=t)&&[x.accountNumber,x.transactionType,x.description,x.amount,x.transactionReference].join(' ').toLowerCase().includes(q)});
@@ -108,6 +108,8 @@ async function show(name){
 function badge(n){const b=[...document.querySelectorAll('nav button')].find(x=>x.dataset.tab==='Notifications');if(b)b.textContent='Notifications'+(n?' ('+n+')':'')}
 async function poll(){if(!user||tab==='Notifications')return;try{const list=(await api('/notifications')).data,seen=+localStorage['seen:'+user.username]||0;badge(list.filter(n=>n.id>seen).length)}catch(e){}}
 setInterval(poll,20000);
+// refresh the open chat, unless someone is typing
+setInterval(()=>{if(user&&(tab==='Support'||tab==='Customer messages')&&![...document.querySelectorAll('main input')].some(i=>i.value))show(tab)},10000);
 function start(){
   $('#msg').textContent='';$('nav').innerHTML='';$('#out').hidden=!user;$('#who').textContent=user?user.username:'';
   if(!user){
