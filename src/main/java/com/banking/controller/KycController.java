@@ -16,6 +16,7 @@ import java.util.*;
 @Transactional
 public class KycController {
     private final KycRepository records;
+    private final com.banking.repository.NotificationRepository notifications;
 
     @GetMapping("/api/kyc")
     public ApiResponse<String> mine(@AuthenticationPrincipal UserDetails me) {
@@ -35,6 +36,7 @@ public class KycController {
         k.setIdLast4(id.substring(id.length() - 4));
         k.setStatus("PENDING");
         records.save(k);
+        notify("STAFF", "KYC waiting for review: " + me.getUsername());
         return ApiResponse.success(null, "Submitted for review");
     }
 
@@ -48,6 +50,11 @@ public class KycController {
         Kyc k = records.findById(username).filter(x -> "PENDING".equals(x.getStatus()))
             .orElseThrow(() -> new AccountException("Nothing pending for that customer"));
         k.setStatus(approve ? "VERIFIED" : "REJECTED");
+        notify(username, approve ? "Your identity is verified" : "Your identity check was rejected");
         return ApiResponse.success(null, "Done");
+    }
+
+    private void notify(String recipient, String message) {
+        notifications.save(new com.banking.entity.Notification(recipient, message));
     }
 }
