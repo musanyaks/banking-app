@@ -64,7 +64,7 @@ public class SecurityConfig {
                     .requestMatchers("/error").permitAll()
                     .requestMatchers("/api/bank/users/**","/api/bank/users","/api/bank/audit").hasAuthority("ROLE_ADMIN")
                     .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/bank/loans/*",
-                        "/api/bank/reversals/*", "/api/bank/customers/*/status",
+                        "/api/bank/reversals/*", "/api/bank/kyc/*", "/api/bank/customers/*/status",
                         "/api/accounts/*/status").hasAnyAuthority("ROLE_ADMIN","ROLE_MANAGER")
                     .requestMatchers("/api/bank/**","/api/dashboard/**","/api/transactions/deposit",
                         "/api/transactions/withdraw","/api/accounts/*/status").hasAnyAuthority("ROLE_ADMIN","ROLE_MANAGER","ROLE_STAFF")

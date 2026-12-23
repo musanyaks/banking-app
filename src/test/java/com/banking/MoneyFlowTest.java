@@ -97,6 +97,17 @@ class MoneyFlowTest {
     }
 
     @Test
+    void unverifiedCustomersHaveALowerLimit() throws Exception {
+        String a = customer(), from = funded(a, 30000), to = account(customer());
+        var body = Map.of("fromAccountNumber", from, "toAccountNumber", to, "amount", 25000);
+        call(post("/api/transactions/transfer"), a, body, 400);
+        call(post("/api/kyc"), a, Map.of("fullName", "Test User", "idNumber", "TEST1234"), 200);
+        String name = call(get("/api/me"), a, null, 200).path("data").path("username").asText();
+        call(put("/api/bank/kyc/" + name + "?approve=true"), login("bankadmin", "Admin@Test1"), null, 200);
+        call(post("/api/transactions/transfer"), a, body, 200);
+    }
+
+    @Test
     void transfersAreOwnerOnlyAndNotRepeated() throws Exception {
         String a = customer(), b = customer();
         String from = funded(a, 1000), to = account(b);

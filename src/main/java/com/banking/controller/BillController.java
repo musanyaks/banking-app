@@ -20,6 +20,7 @@ public class BillController {
     private static final Set<String> BILLERS = Set.of("Airtime", "Electricity", "Water", "Internet", "TV");
     private final AccountRepository accounts;
     private final TransactionRepository transactions;
+    private final KycRepository kyc;
 
     @PostMapping("/api/transactions/bill")
     @Transactional
@@ -42,8 +43,9 @@ public class BillController {
             throw new TransactionException("Choose an active KES account");
         if (amount.compareTo(a.getAvailableBalance()) > 0) throw new InsufficientFundsException("Insufficient funds");
         BigDecimal sent = transactions.sentSince(a.getUser().getId(), "KES", LocalDate.now().atStartOfDay());
-        if (sent.add(amount).compareTo(new BigDecimal("100000")) > 0)
-            throw new TransactionException("Daily limit is KES 100000");
+        BigDecimal limit = new BigDecimal(kyc.existsByUsernameAndStatus(me.getUsername(), "VERIFIED") ? "100000" : "20000");
+        if (sent.add(amount).compareTo(limit) > 0)
+            throw new TransactionException("Daily limit is KES " + limit);
 
         a.setBalance(a.getBalance().subtract(amount));
         a.setAvailableBalance(a.getAvailableBalance().subtract(amount));

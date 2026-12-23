@@ -26,6 +26,8 @@ import java.util.UUID;
 @Transactional
 public class TransactionService {
 
+    private final com.banking.repository.KycRepository kyc;
+
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
 
@@ -116,7 +118,9 @@ public class TransactionService {
             throw new TransactionException("Both accounts must use the same currency");
         }
         // Daily limit per customer and currency, counted from midnight (server time)
-        BigDecimal limit = new BigDecimal(fromAccount.getCurrency().equals("KES") ? "100000" : "1000");
+        boolean verified = kyc.existsByUsernameAndStatus(fromAccount.getUser().getUsername(), "VERIFIED");
+        BigDecimal limit = new BigDecimal(fromAccount.getCurrency().equals("KES")
+            ? (verified ? "100000" : "20000") : (verified ? "1000" : "200"));
         BigDecimal sent = transactionRepository.sentSince(fromAccount.getUser().getId(),
             fromAccount.getCurrency(), java.time.LocalDate.now().atStartOfDay());
         if (sent.add(request.getAmount()).compareTo(limit) > 0) {
