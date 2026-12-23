@@ -1,11 +1,11 @@
 <h1 align="center">🏦 Banking App</h1>
 
 <p align="center">
-  <a href="https://github.com/musanyaks/banking-app/actions/workflows/ci.yml"><img height="36" src="https://img.shields.io/github/actions/workflow/status/musanyaks/banking-app/ci.yml?branch=main&label=CI&style=for-the-badge" alt="CI"></a>
-  <img height="36" src="https://img.shields.io/badge/Java-17-orange?style=for-the-badge" alt="Java">
-  <img height="36" src="https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen?style=for-the-badge" alt="Spring Boot">
-  <img height="36" src="https://img.shields.io/badge/PostgreSQL-15-blue?style=for-the-badge" alt="PostgreSQL">
-  <img height="36" src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge" alt="Docker">
+  <a href="https://github.com/musanyaks/banking-app/actions/workflows/ci.yml"><img height="36" src="https://img.shields.io/github/actions/workflow/status/musanyaks/banking-app/ci.yml?branch=main&label=CI&style=for-the-badge&logo=githubactions&logoColor=white" alt="CI"></a>
+  <img height="36" src="https://img.shields.io/badge/Java-17-orange?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java">
+  <img height="36" src="https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot">
+  <img height="36" src="https://img.shields.io/badge/PostgreSQL-15-blue?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img height="36" src="https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
 </p>
 
 <p align="center">A full-stack banking system with separate <b>customer</b> and <b>bank staff</b> portals and M-Pesa sandbox top-ups. Built with Java and Spring Boot as a learning project; <b>not for real money</b>.</p>
