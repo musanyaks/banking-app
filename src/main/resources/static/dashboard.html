@@ -64,6 +64,10 @@ const views={
    const rows=Object.entries(sums).sort().reverse(),max={};rows.forEach(([k,v])=>{const c=k.split('|')[2];max[c]=Math.max(max[c]||0,v)});
    return [card('Money out, from your latest 100 transactions',table(['Month','Type','Amount',''],rows.map(([k,v])=>{const [m,type,c]=k.split('|');return [m,type,c+' '+v.toFixed(2),`<progress value="${v}" max="${max[c]}"></progress>`]})))+card('Recent activity',table(['When','What happened'],list.slice(0,10).map(t=>[esc((t.createdAt||'').slice(0,16).replace('T',' ')),`${t.amount<0||t.transactionType==='WITHDRAWAL'?'Money out':'Money in'}: ${Math.abs(t.amount)} ${cur[t.accountNumber]||''} on ${esc(t.accountNumber)}`])))]},
  Notifications:async()=>{const list=(await api('/notifications')).data;if(list.length)localStorage['seen:'+user.username]=list[0].id;badge(0);return [card('Notifications',table(['Time','Message'],list.map(n=>[esc(n.createdAt.slice(0,16).replace('T',' ')),esc(n.message)])))]},
+ Support:async()=>[card('Contact the bank',form('ask',input('text','Your message'),'Send')+table(['Time','From','Message'],(await api('/support')).data.map(m=>[esc(m.createdAt.slice(0,16).replace('T',' ')),esc(m.sender),esc(m.text)]))),
+   ()=>bind('ask',async d=>{await api('/support','POST',d);done('Message sent')})],
+ 'Customer messages':async()=>[card('Reply',form('reply',input('customer','Customer username')+input('text','Reply'),'Send'))+card('Latest messages',table(['Time','Customer','From','Message'],(await api('/bank/support')).data.map(m=>[esc(m.createdAt.slice(0,16).replace('T',' ')),esc(m.customer),esc(m.sender),esc(m.text)]))),
+   ()=>bind('reply',async d=>{await api('/bank/support','POST',d);done('Reply sent')})],
  History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;let shown=list;return [card('My transactions',`<p><input id="q" placeholder="Search" aria-label="Search"> From <input id="from" type="date"> To <input id="to" type="date"> <button id="csv">CSV</button> <button id="print">Print / PDF</button></p><div id="rows">${txns(list)}</div>`),()=>{
    ['q','from','to'].forEach(id=>$('#'+id).oninput=()=>{const q=$('#q').value.toLowerCase(),f=$('#from').value,t=$('#to').value;
      shown=list.filter(x=>{const d=(x.createdAt||'').slice(0,10);return (!f||d>=f)&&(!t||d<=t)&&[x.accountNumber,x.transactionType,x.description,x.amount,x.transactionReference].join(' ').toLowerCase().includes(q)});
@@ -81,7 +85,7 @@ const views={
  Overview:async()=>{const m=(await api('/dashboard/metrics')).data;return [card('Bank overview (balance total mixes currencies)',table(['Users','Accounts','Active accounts','Transactions','Total balance'],[[m.totalUsers,m.totalAccounts,m.activeAccounts,m.totalTransactions,m.totalBalance]]))]},
  Teller:async()=>[card('Cash deposit or withdrawal',form('cash',select('kind',['deposit','withdraw'])+input('accountNumber','Account number')+input('amount','Amount','number'),'Submit')),
    ()=>bind('cash',async({kind,...d},key)=>{if(!confirm(`${kind} ${d.amount} on ${d.accountNumber}?`))return;await api('/transactions/'+kind,'POST',d,key);done(kind+' completed')})],
- Customers:async()=>[card('Customers',table(['Name','Username','Phone','Status','Action'],(await api('/bank/customers')).data.map(c=>[esc(c.firstName+' '+c.lastName),esc(c.username),esc(c.phoneNumber),c.status,c.status==='ACTIVE'?act(`/bank/customers/${c.id}/status?status=SUSPENDED`,'Suspend'):act(`/bank/customers/${c.id}/status?status=ACTIVE`,'Activate')])))],
+ Customers:async()=>[card('Customers','Customer messages',table(['Name','Username','Phone','Status','Action'],(await api('/bank/customers')).data.map(c=>[esc(c.firstName+' '+c.lastName),esc(c.username),esc(c.phoneNumber),c.status,c.status==='ACTIVE'?act(`/bank/customers/${c.id}/status?status=SUSPENDED`,'Suspend'):act(`/bank/customers/${c.id}/status?status=ACTIVE`,'Activate')])))],
  'All accounts':async()=>[card('All accounts',table(['Number','Owner','Type','Status','Balance','Action'],(await api('/bank/accounts')).data.map(a=>{const u=`/accounts/${a.accountNumber}/status?status=`;return [esc(a.accountNumber),esc(a.owner),a.accountType,a.status,a.currency+' '+a.balance,a.status==='ACTIVE'?act(u+'FROZEN','Freeze')+' '+act(u+'CLOSED','Close'):a.status==='CLOSED'?'':act(u+'ACTIVE','Activate')]})))],
  'Audit log':async()=>[card('Latest 100 actions',table(['Time','User','Action','Result'],(await api('/bank/audit')).data.map(l=>[esc(l.createdAt.slice(0,19).replace('T',' ')),esc(l.actor),esc(l.action),l.status])))],
  Reversals:async()=>[card('Request a reversal',form('rev',input('reference','Transaction reference')+input('reason','Reason'),'Request'))
@@ -114,7 +118,7 @@ function start(){
     return;
   }
   const staff=user.roles.some(r=>r!=='ROLE_CUSTOMER');
-  let tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Alerts','Ledger','Audit log','Users','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','Insights','History','Profile'];
+  let tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Alerts','Ledger','Audit log','Users','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','Insights','History','Support','Profile'];
   if(staff&&!user.roles.includes('ROLE_ADMIN'))tabs=tabs.filter(t=>t!=='Users'&&t!=='Audit log');
   const boss=user.roles.some(r=>r==='ROLE_ADMIN'||r==='ROLE_MANAGER');
   document.body.classList.toggle('plain',staff&&!boss);
