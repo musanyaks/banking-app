@@ -108,6 +108,18 @@ class MoneyFlowTest {
     }
 
     @Test
+    void frozenCardCannotSpend() throws Exception {
+        String a = customer(), from = funded(a, 500);
+        long id = call(post("/api/cards"), a, Map.of("accountNumber", from, "limit", "200"), 200)
+            .path("data").path("id").asLong();
+        var buy = Map.of("cardId", "" + id, "merchant", "Test Shop", "amount", "100");
+        call(post("/api/transactions/card"), a, buy, 200);
+        call(post("/api/cards/" + id + "/freeze"), a, null, 200);
+        call(post("/api/transactions/card"), a, buy, 400);
+        assertEquals(400, balance(a, from));
+    }
+
+    @Test
     void transfersAreOwnerOnlyAndNotRepeated() throws Exception {
         String a = customer(), b = customer();
         String from = funded(a, 1000), to = account(b);

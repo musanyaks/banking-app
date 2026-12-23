@@ -71,6 +71,11 @@ const views={
  'Verify ID':async()=>{const status=(await api('/kyc')).data;return [card('Identity check (demo: use made-up details)','<p>Status: <b>'+esc(status)+'</b>. Daily limit is KES 100,000 when verified, otherwise KES 20,000.</p>'+(status==='VERIFIED'?'':form('kyc',input('fullName','Full name')+input('idNumber','Made-up ID number'),'Submit'))),
    ()=>bind('kyc',async d=>{await api('/kyc','POST',d);done('Submitted for review')})]},
  'KYC reviews':async()=>[card('Identity checks',table(['Customer','Name','ID ends','Status','Action'],(await api('/bank/kyc')).data.map(k=>{const u=`/bank/kyc/${encodeURIComponent(k.username)}?approve=`;return [esc(k.username),esc(k.fullName),esc(k.idLast4),k.status,k.status==='PENDING'?act(u+'true','Approve')+' '+act(u+'false','Reject'):'']})))],
+ Cards:async()=>{const a=(await mine()).filter(x=>x.status==='ACTIVE'&&!x.goal),c=(await api('/cards')).data;return [card('New virtual card (simulated)',a.length?form('nc',select('accountNumber',a.map(x=>[x.accountNumber,x.accountNumber+' ('+x.currency+')']))+input('limit','Limit per purchase','number'),'Create'):'<p>Open an account first.</p>')
+   +card('My cards',table(['Card','Account','Limit','Status','Action'],c.map(x=>[esc(x.masked),esc(x.accountNumber),x.purchaseLimit,x.frozen?'FROZEN':'ACTIVE',`<button data-frz="${x.id}">${x.frozen?'Unfreeze':'Freeze'}</button>`])))
+   +(c.length?card('Test purchase',form('buy',select('cardId',c.map(x=>[x.id,x.masked]))+input('merchant','Shop name')+input('amount','Amount','number'),'Pay')):''),
+   ()=>{bind('nc',async d=>{await api('/cards','POST',d);done('Card created')});bind('buy',async(d,key)=>{await api('/transactions/card','POST',d,key);done('Purchase approved')});
+     document.querySelectorAll('[data-frz]').forEach(b=>b.onclick=async()=>{try{await api(`/cards/${b.dataset.frz}/freeze`,'POST');done('Card updated')}catch(e){$('#msg').textContent=e.message}})}]},
  History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;let shown=list;return [card('My transactions',`<p><input id="q" placeholder="Search" aria-label="Search"> From <input id="from" type="date"> To <input id="to" type="date"> <button id="csv">CSV</button> <button id="print">Print / PDF</button></p><div id="rows">${txns(list)}</div>`),()=>{
    ['q','from','to'].forEach(id=>$('#'+id).oninput=()=>{const q=$('#q').value.toLowerCase(),f=$('#from').value,t=$('#to').value;
      shown=list.filter(x=>{const d=(x.createdAt||'').slice(0,10);return (!f||d>=f)&&(!t||d<=t)&&[x.accountNumber,x.transactionType,x.description,x.amount,x.transactionReference].join(' ').toLowerCase().includes(q)});
@@ -125,7 +130,7 @@ function start(){
     return;
   }
   const staff=user.roles.some(r=>r!=='ROLE_CUSTOMER');
-  let tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Alerts','Ledger','Audit log','Users','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','Insights','History','Support','Verify ID','Profile'];
+  let tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Reversals','Alerts','Ledger','Audit log','Users','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Cards','Beneficiaries','Insights','History','Support','Verify ID','Profile'];
   if(staff&&!user.roles.includes('ROLE_ADMIN'))tabs=tabs.filter(t=>t!=='Users'&&t!=='Audit log');
   const boss=user.roles.some(r=>r==='ROLE_ADMIN'||r==='ROLE_MANAGER');
   document.body.classList.toggle('plain',staff&&!boss);
