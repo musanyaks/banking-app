@@ -8,6 +8,7 @@ button{background:#2563eb;color:#fff;cursor:pointer}
 section{border:1px solid #8884;border-radius:10px;padding:14px;margin:14px 0;overflow-x:auto}
 form{display:flex;gap:8px;flex-wrap:wrap}table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #8884;text-align:left}
 #msg{color:#d97706;min-height:1.4em}
+@media print{nav,#out,p input,p button{display:none}section{border:0}}
 </style></head><body>
 <header><h1>Banking Portal</h1><span id="who"></span><button id="out" hidden>Log out</button></header>
 <div id="msg" role="status"></div><nav></nav><main></main>
@@ -56,10 +57,15 @@ const views={
    +card('My loans',table(['Amount','Still owed','Status','Action'],l.map(x=>[x.amount,x.outstanding,x.status,x.status==='ACTIVE'?`<button data-loan="${x.id}">Repay</button>`:''])))+'',
    ()=>{bind('loan',async d=>{await api('/loans','POST',d);done('Application sent')});document.querySelectorAll('[data-loan]').forEach(b=>b.onclick=async()=>{const n=prompt('Repay how much?');if(!n)return;try{await api('/transactions/loan-repay','POST',{loanId:b.dataset.loan,amount:n.trim()},newKey());done('Repayment received')}catch(e){$('#msg').textContent=e.message}})}]},
  'Loan requests':async()=>[card('Loans',table(['Customer','Account','Amount','Owed','Status','Action'],(await api('/bank/loans')).data.map(x=>[esc(x.owner),esc(x.accountNumber),x.amount,x.outstanding,x.status,x.status==='PENDING'?act(`/bank/loans/${x.id}?approve=true`,'Approve')+' '+act(`/bank/loans/${x.id}?approve=false`,'Reject'):''])))],
- History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;return [card('My transactions','<button id="csv">Download statement (CSV)</button>'+txns(list)),()=>$('#csv').onclick=()=>{
+ History:async()=>{const list=(await api('/transactions/user?size=100')).data.content;let shown=list;return [card('My transactions',`<p><input id="q" placeholder="Search" aria-label="Search"> From <input id="from" type="date"> To <input id="to" type="date"> <button id="csv">CSV</button> <button id="print">Print / PDF</button></p><div id="rows">${txns(list)}</div>`),()=>{
+   ['q','from','to'].forEach(id=>$('#'+id).oninput=()=>{const q=$('#q').value.toLowerCase(),f=$('#from').value,t=$('#to').value;
+     shown=list.filter(x=>{const d=(x.createdAt||'').slice(0,10);return (!f||d>=f)&&(!t||d<=t)&&[x.accountNumber,x.transactionType,x.description,x.amount,x.transactionReference].join(' ').toLowerCase().includes(q)});
+     $('#rows').innerHTML=txns(shown)});
+   $('#print').onclick=()=>window.print();
+   $('#csv').onclick=()=>{
    const q=v=>{let s=String(v??'');if(/^[=+@\t\r]|^-(?!\d)/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-   const rows=[['Date','Reference','Account','Type','Amount','Balance','Details'],...list.map(t=>[t.createdAt,t.transactionReference,t.accountNumber,t.transactionType,t.amount,t.balanceAfter,t.description])];
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='statement.csv';a.click()}]},
+   const rows=[['Date','Reference','Account','Type','Amount','Balance','Details'],...shown.map(t=>[t.createdAt,t.transactionReference,t.accountNumber,t.transactionType,t.amount,t.balanceAfter,t.description])];
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='statement.csv';a.click()}}]},
  Beneficiaries:async()=>{const list=(await api('/beneficiaries')).data;return [card('Save a beneficiary',form('ben',input('name','Name')+input('accountNumber','Account number'),'Save'))+card('Saved',table(['Name','Account','Action'],list.map(b=>[esc(b.name),esc(b.accountNumber),`<button data-del="${b.id}">Remove</button>`]))),
    ()=>{bind('ben',async d=>{await api('/beneficiaries','POST',d);done('Saved')});document.querySelectorAll('[data-del]').forEach(x=>x.onclick=async()=>{if(!confirm('Remove?'))return;try{await api('/beneficiaries/'+x.dataset.del,'DELETE');done('Removed')}catch(e){$('#msg').textContent=e.message}})}]},
  Profile:async()=>{const p=(await api('/me')).data;return [card('My profile',table(['Name','Username','Email','Phone','Status'],[[p.firstName+' '+p.lastName,p.username,p.email,p.phoneNumber,p.status].map(esc)]))+card('Change password',form('pw',input('currentPassword','Current password','password')+input('newPassword','New password','password'),'Change'))+card('Two-factor login','<button id="key">Get setup key</button><p id="secret"></p>'+form('tf',input('code','6-digit code')+select('on',[['true','Turn on'],['false','Turn off']]),'Confirm')),
