@@ -62,8 +62,9 @@ const views={
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='statement.csv';a.click()}]},
  Beneficiaries:async()=>{const list=(await api('/beneficiaries')).data;return [card('Save a beneficiary',form('ben',input('name','Name')+input('accountNumber','Account number'),'Save'))+card('Saved',table(['Name','Account','Action'],list.map(b=>[esc(b.name),esc(b.accountNumber),`<button data-del="${b.id}">Remove</button>`]))),
    ()=>{bind('ben',async d=>{await api('/beneficiaries','POST',d);done('Saved')});document.querySelectorAll('[data-del]').forEach(x=>x.onclick=async()=>{if(!confirm('Remove?'))return;try{await api('/beneficiaries/'+x.dataset.del,'DELETE');done('Removed')}catch(e){$('#msg').textContent=e.message}})}]},
- Profile:async()=>{const p=(await api('/me')).data;return [card('My profile',table(['Name','Username','Email','Phone','Status'],[[p.firstName+' '+p.lastName,p.username,p.email,p.phoneNumber,p.status].map(esc)]))+card('Change password',form('pw',input('currentPassword','Current password','password')+input('newPassword','New password','password'),'Change')),
-   ()=>bind('pw',async d=>{await api('/me/password','PUT',d);done('Password changed')})]},
+ Profile:async()=>{const p=(await api('/me')).data;return [card('My profile',table(['Name','Username','Email','Phone','Status'],[[p.firstName+' '+p.lastName,p.username,p.email,p.phoneNumber,p.status].map(esc)]))+card('Change password',form('pw',input('currentPassword','Current password','password')+input('newPassword','New password','password'),'Change'))+card('Two-factor login','<button id="key">Get setup key</button><p id="secret"></p>'+form('tf',input('code','6-digit code')+select('on',[['true','Turn on'],['false','Turn off']]),'Confirm')),
+   ()=>{bind('pw',async d=>{await api('/me/password','PUT',d);done('Password changed')});bind('tf',async d=>{done((await api('/me/2fa','POST',d)).message)});
+   $('#key').onclick=async()=>{try{$('#secret').textContent='Setup key: '+(await api('/me/2fa/setup','POST')).data}catch(e){$('#msg').textContent=e.message}}}]},
  Overview:async()=>{const m=(await api('/dashboard/metrics')).data;return [card('Bank overview (balance total mixes currencies)',table(['Users','Accounts','Active accounts','Transactions','Total balance'],[[m.totalUsers,m.totalAccounts,m.activeAccounts,m.totalTransactions,m.totalBalance]]))]},
  Teller:async()=>[card('Cash deposit or withdrawal',form('cash',select('kind',['deposit','withdraw'])+input('accountNumber','Account number')+input('amount','Amount','number'),'Submit')),
    ()=>bind('cash',async({kind,...d},key)=>{if(!confirm(`${kind} ${d.amount} on ${d.accountNumber}?`))return;await api('/transactions/'+kind,'POST',d,key);done(kind+' completed')})],
@@ -82,14 +83,14 @@ async function show(name){
 function start(){
   $('#msg').textContent='';$('nav').innerHTML='';$('#out').hidden=!user;$('#who').textContent=user?user.username:'';
   if(!user){
-    $('main').innerHTML=card('Log in (customers and bank staff)',form('login',input('username','Username')+input('password','Password','password'),'Log in'))
+    $('main').innerHTML=card('Log in (customers and bank staff)',form('login',input('username','Username')+input('password','Password','password')+input('code','2FA code (if turned on)','text',false),'Log in'))
       +card('New customer',form('reg',input('firstName','First name')+input('lastName','Last name')+input('username','Username')+input('email','Email','email')+input('phoneNumber','Phone e.g. +2547…')+input('password','Password (8+, Aa1@)','password'),'Register'));
     bind('login',async d=>{user=await api('/auth/login','POST',d);sessionStorage.user=JSON.stringify(user);start()});
     bind('reg',async d=>{await api('/auth/register','POST',d);$('#msg').textContent='Registered. Now log in.';$('#reg').reset()});
     return;
   }
   const staff=user.roles.some(r=>r!=='ROLE_CUSTOMER');
-  const tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Audit log']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','History','Profile'];
+  const tabs=staff?['Overview','Teller','Loan requests','Customers','All accounts','All transactions','Audit log','Profile']:['Accounts','Top up','Transfer','Pay bills','Standing orders','Goals','Loans','Beneficiaries','History','Profile'];
   $('nav').innerHTML=tabs.map(t=>`<button>${t}</button>`).join('');
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.textContent));
   show(tabs[0]);
