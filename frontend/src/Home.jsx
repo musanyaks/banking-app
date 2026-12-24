@@ -10,6 +10,8 @@ const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Pay shop'
   ['Insure', 'Insure', Umbrella, 'More'], ['Cards', 'Cards', CreditCard, 'More'], ['Standing orders', 'Schedule', CalendarClock, 'More'], ['Support', 'Help', Headset, 'More']];
 const BOTTOM = [['Accounts', House, 'Home'], ['Transfer', Send, 'Send'], ['History', History, 'History'], ['Alerts', Bell, 'Alerts'], ['Profile', UserRound, 'Profile']];
 
+const day = v => (v || '').slice(0, 16).replace('T', ' ');
+
 export default function Home({ user, onLogout }) {
   const [tab, setTab] = useState('Accounts');
   const [message, setMessage] = useState('');
