@@ -3,12 +3,13 @@ import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, P
   House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
 import Loans from './Loans.jsx';
+import MobileMoney from './MobileMoney.jsx';
 import Alerts from './Alerts.jsx';
 import Airtime from './Airtime.jsx';
 import Savings from './Savings.jsx';
 
 // service menu: [tab, label, icon, group]
-const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Pay shop', 'Pay a shop', Store, 'Pay'], ['Airtime', 'Buy airtime', Smartphone, 'Pay'], ['Bills', 'Pay bills', ReceiptText, 'Pay'],
+const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Mobile', 'Mobile money', Smartphone, 'Pay'], ['Pay shop', 'Pay a shop', Store, 'Pay'], ['Airtime', 'Buy airtime', Smartphone, 'Pay'], ['Bills', 'Pay bills', ReceiptText, 'Pay'],
   ['Top up', 'Top up', CirclePlus, 'Money'], ['Receive', 'Receive', Download, 'Money'], ['Goals', 'Save', PiggyBank, 'Money'], ['Loans', 'Borrow', HandCoins, 'Money'],
   ['Insure', 'Insure', Umbrella, 'More'], ['Cards', 'Cards', CreditCard, 'More'], ['Standing orders', 'Schedule', CalendarClock, 'More'], ['Support', 'Help', Headset, 'More']];
 const BOTTOM = [['Accounts', House, 'Home'], ['Transfer', Send, 'Send'], ['History', History, 'History'], ['Alerts', Bell, 'Alerts'], ['Profile', UserRound, 'Profile']];
@@ -79,7 +80,7 @@ export default function Home({ user, onLogout }) {
         {['Pay', 'Money', 'More'].map(group => <section key={group}><h3>{group === 'Money' ? 'My money' : group}</h3>
           <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, Icon]) => <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={24} strokeWidth={1.75} />{label}</button>)}</div></section>)}
       </>}
-      {tab !== 'Accounts' && <h2>{({ Alerts: 'Notifications', Goals: 'Save', Loans: 'Borrow' })[tab] || tab}</h2>}
+      {tab !== 'Accounts' && <h2>{({ Alerts: 'Notifications', Goals: 'Save', Mobile: 'Mobile money', Loans: 'Borrow' })[tab] || tab}</h2>}
       <p role="status">{message}</p>
 
       {tab === 'Accounts' && <>
@@ -102,6 +103,8 @@ export default function Home({ user, onLogout }) {
 
       {tab === 'Pay shop' && <Form title="Pay a shop by its account number" button="Pay" ask={v => `Pay ${v.amount} to ${v.toAccountNumber}?`} onSubmit={send('/transactions/transfer')}
         fields={[['fromAccountNumber', 'From', options(usable)], ['toAccountNumber', 'Shop account number'], ['amount', 'Amount', 'number'], ['description', 'What for']]} />}
+
+      {tab === 'Mobile' && <MobileMoney kes={kes} send={send} run={run} setMessage={setMessage} />}
 
       {tab === 'Airtime' && <Airtime kes={kes} send={send} setMessage={setMessage} />}
 
