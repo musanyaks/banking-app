@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.datasource.driver-class-name=org.h2.Driver",
     "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.flyway.enabled=false",
     "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
     "app.jwt.secret=test-only-secret-test-only-secret-test-only-secret-test-only-secret",
     "BANK_ADMIN_PASSWORD=Admin@Test1"})
