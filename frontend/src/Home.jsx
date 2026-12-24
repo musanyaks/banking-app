@@ -1,12 +1,13 @@
 import { useState } from 'react';
+import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, PiggyBank, HandCoins, Umbrella, CreditCard, CalendarClock, Headset,
+  House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
 
 // service menu: [tab, label, icon, group]
-const SERVICES = [['Transfer', 'Send money', '↗', 'Pay'], ['Pay shop', 'Pay a shop', '🏪', 'Pay'], ['Airtime', 'Buy airtime', '📱', 'Pay'], ['Bills', 'Pay bills', '🧾', 'Pay'],
-  ['Top up', 'Top up', '＋', 'Money'], ['Receive', 'Receive', '↙', 'Money'], ['Goals', 'Save', '🌱', 'Money'], ['Loans', 'Borrow', '🤝', 'Money'],
-  ['Insure', 'Insure', '☂', 'More'], ['Cards', 'Cards', '💳', 'More'], ['Standing orders', 'Schedule', '🔁', 'More'], ['Support', 'Help', '💬', 'More']];
-const BOTTOM = [['Accounts', '🏠', 'Home'], ['Transfer', '💸', 'Send'], ['History', '📄', 'History'], ['Alerts', '🔔', 'Alerts'], ['Profile', '👤', 'Profile']];
-const day = v => (v || '').slice(0, 16).replace('T', ' ');
+const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Pay shop', 'Pay a shop', Store, 'Pay'], ['Airtime', 'Buy airtime', Smartphone, 'Pay'], ['Bills', 'Pay bills', ReceiptText, 'Pay'],
+  ['Top up', 'Top up', CirclePlus, 'Money'], ['Receive', 'Receive', Download, 'Money'], ['Goals', 'Save', PiggyBank, 'Money'], ['Loans', 'Borrow', HandCoins, 'Money'],
+  ['Insure', 'Insure', Umbrella, 'More'], ['Cards', 'Cards', CreditCard, 'More'], ['Standing orders', 'Schedule', CalendarClock, 'More'], ['Support', 'Help', Headset, 'More']];
+const BOTTOM = [['Accounts', House, 'Home'], ['Transfer', Send, 'Send'], ['History', History, 'History'], ['Alerts', Bell, 'Alerts'], ['Profile', UserRound, 'Profile']];
 
 export default function Home({ user, onLogout }) {
   const [tab, setTab] = useState('Accounts');
@@ -68,7 +69,7 @@ export default function Home({ user, onLogout }) {
           <button onClick={() => setHidden(h => !h)}>{hidden ? 'Show' : 'Hide'}</button>
         </div>
         {['Pay', 'Money', 'More'].map(group => <section key={group}><h3>{group === 'Money' ? 'My money' : group}</h3>
-          <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, icon]) => <button key={t} onClick={() => go(t)}><span aria-hidden="true">{icon}</span>{label}</button>)}</div></section>)}
+          <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, Icon]) => <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={24} strokeWidth={1.75} />{label}</button>)}</div></section>)}
       </>}
       {tab !== 'Accounts' && <h2>{tab === 'Alerts' ? 'Notifications' : tab}</h2>}
       <p role="status">{message}</p>
@@ -152,7 +153,7 @@ export default function Home({ user, onLogout }) {
         <Form title="Recovery codes" button="Create codes" onSubmit={async v => { const r = await run('/me/recovery-codes', v); if (r) setSecret('Save these now:\n' + r.data.join('\n')); return r; }} fields={[['password', 'Your password', 'password']]} />
         <pre>{secret}</pre>
       </>}
-      <nav>{BOTTOM.map(([t, icon, label]) => <button key={t} aria-current={t === tab} onClick={() => go(t)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
+      <nav>{BOTTOM.map(([t, Icon, label]) => <button key={t} aria-current={t === tab} onClick={() => go(t)}><Icon aria-hidden="true" size={24} strokeWidth={1.75} />{label}</button>)}</nav>
     </>
   );
 }

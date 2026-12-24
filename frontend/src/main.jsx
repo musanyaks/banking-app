@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, Form } from './lib.jsx';
 import Home from './Home.jsx';
+import { Landmark } from 'lucide-react';
 import './style.css';
 
 function Welcome({ onLogin }) {
@@ -30,7 +31,7 @@ function App() {
   const staff = user?.roles?.some(r => r !== 'ROLE_CUSTOMER');
   return (
     <>
-      {(!user || staff) && <h1 className="logo"><span aria-hidden="true">◆</span> Banking App</h1>}
+      {(!user || staff) && <h1 className="logo"><Landmark aria-hidden="true" /> Banking App</h1>}
       {!user ? <Welcome onLogin={login} />
         : staff ? <p>Staff use the <a href="http://localhost:8081/dashboard.html">staff dashboard</a>. <button onClick={logout}>Log out</button></p>
         : <Home user={user} onLogout={logout} />}

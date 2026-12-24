@@ -10,9 +10,9 @@ header{display:flex;justify-content:space-between;align-items:center}header div{
 .balance strong{font-size:1.8rem}.balance button{justify-self:start;background:#fff3}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tiles button,nav button{display:grid;justify-items:center;gap:4px;font-size:.75rem}
-.tiles button{background:var(--card);color:var(--text);padding:12px 4px;border-radius:16px}.tiles span{font-size:1.5rem}
+.tiles button{background:var(--card);color:var(--text);padding:12px 4px;border-radius:16px}.tiles svg,.logo svg{color:#d4a017}
 nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);padding:6px;box-shadow:0 -2px 10px #0002}
 nav button{background:none;color:var(--text);padding:6px}nav [aria-current=true]{color:#d4a017;font-weight:700}
 progress{width:100%}pre{white-space:pre-wrap}
 @media print{nav,header,form,button,input{display:none}}
-.logo{text-align:center}.logo span,.tiles span{color:#d4a017}.balance{border-bottom:4px solid #d4a017}label.check{display:flex;align-items:center}
+.logo{text-align:center}.logo span,.logo{display:flex;justify-content:center;align-items:center;gap:8px}.balance{border-bottom:4px solid #d4a017}label.check{display:flex;align-items:center}
