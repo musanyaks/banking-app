@@ -3,6 +3,7 @@ import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, P
   House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
 import Loans from './Loans.jsx';
+import Savings from './Savings.jsx';
 
 // service menu: [tab, label, icon, group]
 const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Pay shop', 'Pay a shop', Store, 'Pay'], ['Airtime', 'Buy airtime', Smartphone, 'Pay'], ['Bills', 'Pay bills', ReceiptText, 'Pay'],
@@ -74,7 +75,7 @@ export default function Home({ user, onLogout }) {
         {['Pay', 'Money', 'More'].map(group => <section key={group}><h3>{group === 'Money' ? 'My money' : group}</h3>
           <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, Icon]) => <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={24} strokeWidth={1.75} />{label}</button>)}</div></section>)}
       </>}
-      {tab !== 'Accounts' && <h2>{tab === 'Alerts' ? 'Notifications' : tab}</h2>}
+      {tab !== 'Accounts' && <h2>{({ Alerts: 'Notifications', Goals: 'Save', Loans: 'Borrow' })[tab] || tab}</h2>}
       <p role="status">{message}</p>
 
       {tab === 'Accounts' && <>
@@ -115,12 +116,7 @@ export default function Home({ user, onLogout }) {
           ['frequency', 'Every', ['DAILY', 'WEEKLY', 'MONTHLY'].map(x => [x, x])], ['startDate', 'Start date', 'date']]} />
       </>}
 
-      {tab === 'Goals' && <>
-        <List title="Savings goals" rows={goals} render={g => <><span>{g.name}: {g.saved} of {g.target} <progress value={g.saved} max={g.target} /></span><span>
-          <button onClick={() => askAmount('Save how much?', amount => run(`/goals/${g.id}/move`, { amount }))}>Save</button>{' '}
-          <button onClick={() => askAmount('Release how much?', amount => run(`/goals/${g.id}/move`, { amount: '-' + amount }))}>Release</button></span></>} />
-        <Form title="New goal" button="Create" onSubmit={send('/goals')} fields={[['name', 'Goal name'], ['target', 'Target', 'number'], from]} />
-      </>}
+      {tab === 'Goals' && <Savings goals={goals} accounts={accounts} from={from} usable={usable} options={options} send={send} run={run} askAmount={askAmount} />}
 
       {tab === 'Loans' && <Loans loans={loans} run={run} send={send} kes={kes} token={token} />}
 
