@@ -3,6 +3,7 @@ import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, P
   House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
 import Loans from './Loans.jsx';
+import Airtime from './Airtime.jsx';
 import Savings from './Savings.jsx';
 
 // service menu: [tab, label, icon, group]
@@ -99,8 +100,7 @@ export default function Home({ user, onLogout }) {
       {tab === 'Pay shop' && <Form title="Pay a shop by its account number" button="Pay" ask={v => `Pay ${v.amount} to ${v.toAccountNumber}?`} onSubmit={send('/transactions/transfer')}
         fields={[['fromAccountNumber', 'From', options(usable)], ['toAccountNumber', 'Shop account number'], ['amount', 'Amount', 'number'], ['description', 'What for']]} />}
 
-      {tab === 'Airtime' && <Form title="Buy airtime (simulated)" button="Buy" ask={v => `Buy ${v.amount} airtime for ${v.reference}?`} onSubmit={(v, key) => send('/transactions/bill')({ ...v, biller: 'Airtime' }, key)}
-        fields={[kes, ['reference', 'Phone number'], ['amount', 'Amount', 'number']]} />}
+      {tab === 'Airtime' && <Airtime kes={kes} send={send} setMessage={setMessage} />}
 
       {tab === 'Insure' && <Form title="Pay an insurance premium (simulated)" button="Pay premium" ask={v => `Pay ${v.amount} for policy ${v.reference}?`} onSubmit={(v, key) => send('/transactions/bill')({ ...v, biller: 'Insurance' }, key)}
         fields={[kes, ['reference', 'Policy number'], ['amount', 'Premium', 'number']]} />}
