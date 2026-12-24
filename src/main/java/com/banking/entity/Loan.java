@@ -15,4 +15,6 @@ public class Loan {
     private BigDecimal amount;
     private BigDecimal outstanding;
     private String status = "PENDING";
+    private BigDecimal autoAmount;
+    private java.time.LocalDate nextDue;
 }

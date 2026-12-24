@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, PiggyBank, HandCoins, Umbrella, CreditCard, CalendarClock, Headset,
   House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
+import Loans from './Loans.jsx';
 
 // service menu: [tab, label, icon, group]
 const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Pay shop', 'Pay a shop', Store, 'Pay'], ['Airtime', 'Buy airtime', Smartphone, 'Pay'], ['Bills', 'Pay bills', ReceiptText, 'Pay'],
@@ -119,11 +120,7 @@ export default function Home({ user, onLogout }) {
         <Form title="New goal" button="Create" onSubmit={send('/goals')} fields={[['name', 'Goal name'], ['target', 'Target', 'number'], from]} />
       </>}
 
-      {tab === 'Loans' && <>
-        <List title="My loans" rows={loans} render={l => <><span>Borrowed {l.amount}, owing {l.outstanding} · {l.status}</span>
-          {l.status === 'ACTIVE' && <button onClick={() => askAmount('Repay how much?', amount => run('/transactions/loan-repay', { loanId: String(l.id), amount }))}>Repay</button>}</>} />
-        <Form title="Apply (KES 500 to 50,000, flat 10%)" button="Apply" onSubmit={send('/loans')} fields={[kes, ['amount', 'Amount', 'number']]} />
-      </>}
+      {tab === 'Loans' && <Loans loans={loans} run={run} send={send} kes={kes} />}
 
       {tab === 'Cards' && <>
         <List title="Virtual cards (simulated)" rows={cards} render={c => <><span>{c.masked} · limit {c.purchaseLimit} · {c.frozen ? 'FROZEN' : 'ACTIVE'}</span>

@@ -16,3 +16,4 @@ nav button{background:none;color:var(--text);padding:6px}nav [aria-current=true]
 progress{width:100%}pre{white-space:pre-wrap}
 @media print{nav,header,form,button,input{display:none}}
 .logo{text-align:center}.logo span,.logo{display:flex;justify-content:center;align-items:center;gap:8px}.balance{border-bottom:4px solid #d4a017}label.check{display:flex;align-items:center}
+.segments{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.segments button{background:var(--card);color:var(--text);border:1px solid #8885}.segments [aria-pressed=true]{background:var(--brand);color:#fff}

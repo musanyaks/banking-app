@@ -82,6 +82,38 @@ public class LoanController {
         return ApiResponse.success(loan, "Done");
     }
 
+    /** Monthly automatic repayment. An amount of 0 turns it off. */
+    @PostMapping("/api/loans/{id}/auto")
+    public ApiResponse<Loan> auto(@AuthenticationPrincipal UserDetails me, @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        Loan loan = loans.findWithLockById(id)
+            .filter(l -> l.getOwner().equals(me.getUsername()) && "ACTIVE".equals(l.getStatus()))
+            .orElseThrow(() -> new AccountException("Loan not found"));
+        BigDecimal amount = money(body.get("amount"));
+        boolean on = amount.signum() > 0;
+        loan.setAutoAmount(on ? amount : null);
+        loan.setNextDue(on ? java.time.LocalDate.now().plusMonths(1) : null);
+        return ApiResponse.success(loan, on ? "Automatic repayment set, first on " + loan.getNextDue() : "Automatic repayment off");
+    }
+
+    /** Takes what is due. If there is not enough money, it tries again next month. */
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 3_600_000)
+    public void collectDue() {
+        var today = java.time.LocalDate.now();
+        for (Loan found : loans.findAll()) {
+            if (!"ACTIVE".equals(found.getStatus()) || found.getNextDue() == null || found.getNextDue().isAfter(today)) continue;
+            Loan loan = loans.findWithLockById(found.getId()).orElseThrow();
+            Account a = accounts.findByAccountNumberForUpdate(loan.getAccountNumber()).orElseThrow();
+            BigDecimal amount = loan.getAutoAmount().min(loan.getOutstanding());
+            if (a.getStatus() == Account.AccountStatus.ACTIVE && amount.compareTo(a.getAvailableBalance()) <= 0) {
+                post(a, amount.negate(), Transaction.TransactionType.PAYMENT, "Loan repayment (automatic)");
+                loan.setOutstanding(loan.getOutstanding().subtract(amount));
+                if (loan.getOutstanding().signum() == 0) loan.setStatus("PAID");
+            }
+            loan.setNextDue(loan.getNextDue().plusMonths(1));
+        }
+    }
+
     private void post(Account a, BigDecimal amount, Transaction.TransactionType type, String description) {
         a.setBalance(a.getBalance().add(amount));
         a.setAvailableBalance(a.getAvailableBalance().add(amount));
