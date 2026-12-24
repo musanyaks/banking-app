@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api, Form, List, useData } from './lib.jsx';
 
-const TABS = ['Accounts', 'Transfer', 'Top up', 'Bills', 'Standing orders', 'Goals', 'Loans', 'Cards', 'History', 'Support', 'Alerts', 'Profile'];
+const ACTIONS = [['Transfer', '💸'], ['Top up', '📲'], ['Bills', '🧾'], ['Standing orders', '🔁'], ['Goals', '🎯'], ['Loans', '💰'], ['Cards', '💳'], ['Support', '💬']];
+const BOTTOM = [['Accounts', '🏠', 'Home'], ['Transfer', '💸', 'Send'], ['History', '📄', 'History'], ['Alerts', '🔔', 'Alerts'], ['Profile', '👤', 'Profile']];
 const day = v => (v || '').slice(0, 16).replace('T', ' ');
 
 export default function Home({ user, onLogout }) {
@@ -22,6 +23,7 @@ export default function Home({ user, onLogout }) {
   const alerts = get('Alerts', '/notifications') || [];
   const kyc = get('Profile', '/kyc');
   const [search, setSearch] = useState('');
+  const [hidden, setHidden] = useState(false);
   const [secret, setSecret] = useState('');
 
   async function run(path, body, { key, method, done } = {}) {
@@ -46,14 +48,29 @@ export default function Home({ user, onLogout }) {
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'statement.csv'; a.click();
   }
 
+  const go = t => { setTab(t); setMessage(''); setVersion(v => v + 1); window.scrollTo(0, 0); };
+  const totals = accounts.reduce((sum, a) => ({ ...sum, [a.currency]: (sum[a.currency] || 0) + Number(a.balance) }), {});
+  const money = n => hidden ? '••••••' : n.toLocaleString('en-KE', { minimumFractionDigits: 2 });
+
   return (
     <>
-      <div className="row"><b>{user.username}</b><button onClick={onLogout}>Log out</button></div>
-      <nav>{TABS.map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); setMessage(''); setVersion(v => v + 1); }}>{t}</button>)}</nav>
+      <header>
+        <div><small>Welcome back</small><b>{user.username}</b></div>
+        <button onClick={onLogout}>Log out</button>
+      </header>
+      {tab === 'Accounts' && <>
+        <div className="balance">
+          <small>Total balance</small>
+          {(Object.keys(totals).length ? Object.entries(totals) : [['KES', 0]]).map(([c, n]) => <strong key={c}>{c} {money(n)}</strong>)}
+          <button onClick={() => setHidden(h => !h)}>{hidden ? 'Show' : 'Hide'}</button>
+        </div>
+        <div className="tiles">{ACTIONS.map(([t, icon]) => <button key={t} onClick={() => go(t)}><span aria-hidden="true">{icon}</span>{t}</button>)}</div>
+      </>}
+      {tab !== 'Accounts' && <h2>{tab === 'Alerts' ? 'Notifications' : tab}</h2>}
       <p role="status">{message}</p>
 
       {tab === 'Accounts' && <>
-        <List title="My accounts" rows={accounts} render={a => <><span>{a.goal ? `Goal: ${a.goal}` : a.accountType} · {a.accountNumber} · {a.status}</span><b>{a.currency} {a.balance}</b></>} />
+        <List title="My accounts" rows={accounts} render={a => <><span>{a.goal ? `Goal: ${a.goal}` : a.accountType} · {a.accountNumber} · {a.status}</span><b>{a.currency} {money(Number(a.balance))}</b></>} />
         <Form title="Open an account" button="Open" onSubmit={send('/accounts')} fields={[
           ['accountType', 'Type', ['SAVINGS', 'CHECKING', 'BUSINESS', 'FIXED_DEPOSIT'].map(x => [x, x])], ['currency', 'Currency', [['KES', 'KES'], ['USD', 'USD']]]]} />
       </>}
@@ -120,6 +137,7 @@ export default function Home({ user, onLogout }) {
         <Form title="Recovery codes" button="Create codes" onSubmit={async v => { const r = await run('/me/recovery-codes', v); if (r) setSecret('Save these now:\n' + r.data.join('\n')); return r; }} fields={[['password', 'Your password', 'password']]} />
         <pre>{secret}</pre>
       </>}
+      <nav>{BOTTOM.map(([t, icon, label]) => <button key={t} aria-current={t === tab} onClick={() => go(t)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav>
     </>
   );
 }
