@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { BellOff, Settings } from 'lucide-react';
+import { ArrowLeft, BellOff, Settings } from 'lucide-react';
 import { useData } from './lib.jsx';
 
 const TYPES = ['Account', 'Transactions', 'Reminders', 'Updates'];
+const ABOUT = {
+  Account: ['Account and cards', 'Changes to your accounts, security and identity check.'],
+  Transactions: ['Transaction alerts', 'Money going into or out of your accounts.'],
+  Reminders: ['Reminders', 'Scheduled payments and loan instalments coming up.'],
+  Updates: ['Service updates', 'Loan decisions, support replies and bank messages.']
+};
 const typeOf = m => /^Money (in|out)/.test(m) ? 'Transactions'
   : /^Account |security settings|identity/i.test(m) ? 'Account' : 'Updates';
 
@@ -28,16 +34,25 @@ export default function Alerts({ user, loans, orders }) {
   const mark = ids => { const next = [...new Set([...read, ...ids])].slice(-300); setRead(next); keep('read', next); };
   const toggle = type => { const next = off.includes(type) ? off.filter(t => t !== type) : [...off, type]; setOff(next); keep('off', next); setFilter('All'); };
 
+  // preferences are a separate screen, not a panel above the list
+  if (settings) return (
+    <>
+      <button className="plain" onClick={() => setSettings(false)}><ArrowLeft size={20} aria-hidden="true" /> Back to notifications</button>
+      <h3>Notification preferences</h3>
+      <p>Choose what appears in your notifications.</p>
+      <section>{TYPES.map(t => <label className="pref" key={t}>
+        <span><b>{ABOUT[t][0]}</b><br /><small>{ABOUT[t][1]}</small></span>
+        <input type="checkbox" role="switch" checked={!off.includes(t)} onChange={() => toggle(t)} />
+      </label>)}</section>
+    </>
+  );
+
   return (
     <>
       <div className="row">
         <span>You have <b>{unread.length} unread</b></span>
-        <button aria-label="Notification settings" aria-expanded={settings} onClick={() => setSettings(s => !s)}><Settings size={20} aria-hidden="true" /></button>
+        <button aria-label="Notification settings" onClick={() => { setSettings(true); window.scrollTo(0, 0); }}><Settings size={20} aria-hidden="true" /></button>
       </div>
-
-      {settings && <section><h3>Show me</h3>
-        {TYPES.map(t => <label className="check" key={t}><input type="checkbox" checked={!off.includes(t)} onChange={() => toggle(t)} /> {t}</label>)}
-      </section>}
 
       <div className="chips">{['All', ...TYPES.filter(t => !off.includes(t))].map(t => <button key={t} aria-pressed={t === filter} onClick={() => setFilter(t)}>{t}</button>)}</div>
 

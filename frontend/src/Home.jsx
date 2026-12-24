@@ -65,7 +65,10 @@ export default function Home({ user, onLogout }) {
     <>
       <header>
         <div><small>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}</small><b>{user.username}</b></div>
-        <button onClick={onLogout}>Log out</button>
+        <span className="actions">
+          <button aria-label="Notifications" onClick={() => go('Alerts')}><Bell size={20} aria-hidden="true" /></button>
+          <button onClick={onLogout}>Log out</button>
+        </span>
       </header>
       {tab === 'Accounts' && <>
         <div className="balance">
