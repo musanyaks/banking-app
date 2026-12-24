@@ -3,3 +3,4 @@ input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid
 button{background:#2563eb;color:#fff;cursor:pointer}form{display:grid;gap:8px}
 section{border:1px solid #8884;border-radius:12px;padding:14px;margin:12px 0}
 .row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #8884}
+label{display:grid;gap:4px}nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}nav [aria-current=true]{background:#1e3a8a}@media print{nav,form,button,input{display:none}}
