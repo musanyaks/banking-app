@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { api, Form, List, useData } from './lib.jsx';
 
-const ACTIONS = [['Transfer', '💸'], ['Top up', '📲'], ['Bills', '🧾'], ['Standing orders', '🔁'], ['Goals', '🎯'], ['Loans', '💰'], ['Cards', '💳'], ['Support', '💬']];
+// service menu: [tab, label, icon, group]
+const SERVICES = [['Transfer', 'Send money', '↗', 'Pay'], ['Pay shop', 'Pay a shop', '🏪', 'Pay'], ['Airtime', 'Buy airtime', '📱', 'Pay'], ['Bills', 'Pay bills', '🧾', 'Pay'],
+  ['Top up', 'Top up', '＋', 'Money'], ['Receive', 'Receive', '↙', 'Money'], ['Goals', 'Save', '🌱', 'Money'], ['Loans', 'Borrow', '🤝', 'Money'],
+  ['Insure', 'Insure', '☂', 'More'], ['Cards', 'Cards', '💳', 'More'], ['Standing orders', 'Schedule', '🔁', 'More'], ['Support', 'Help', '💬', 'More']];
 const BOTTOM = [['Accounts', '🏠', 'Home'], ['Transfer', '💸', 'Send'], ['History', '📄', 'History'], ['Alerts', '🔔', 'Alerts'], ['Profile', '👤', 'Profile']];
 const day = v => (v || '').slice(0, 16).replace('T', ' ');
 
@@ -23,7 +26,7 @@ export default function Home({ user, onLogout }) {
   const alerts = get('Alerts', '/notifications') || [];
   const kyc = get('Profile', '/kyc');
   const [search, setSearch] = useState('');
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(true);
   const [secret, setSecret] = useState('');
 
   async function run(path, body, { key, method, done } = {}) {
@@ -55,7 +58,7 @@ export default function Home({ user, onLogout }) {
   return (
     <>
       <header>
-        <div><small>Welcome back</small><b>{user.username}</b></div>
+        <div><small>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}</small><b>{user.username}</b></div>
         <button onClick={onLogout}>Log out</button>
       </header>
       {tab === 'Accounts' && <>
@@ -64,7 +67,8 @@ export default function Home({ user, onLogout }) {
           {(Object.keys(totals).length ? Object.entries(totals) : [['KES', 0]]).map(([c, n]) => <strong key={c}>{c} {money(n)}</strong>)}
           <button onClick={() => setHidden(h => !h)}>{hidden ? 'Show' : 'Hide'}</button>
         </div>
-        <div className="tiles">{ACTIONS.map(([t, icon]) => <button key={t} onClick={() => go(t)}><span aria-hidden="true">{icon}</span>{t}</button>)}</div>
+        {['Pay', 'Money', 'More'].map(group => <section key={group}><h3>{group === 'Money' ? 'My money' : group}</h3>
+          <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, icon]) => <button key={t} onClick={() => go(t)}><span aria-hidden="true">{icon}</span>{label}</button>)}</div></section>)}
       </>}
       {tab !== 'Accounts' && <h2>{tab === 'Alerts' ? 'Notifications' : tab}</h2>}
       <p role="status">{message}</p>
@@ -86,6 +90,17 @@ export default function Home({ user, onLogout }) {
         <Form title="M-Pesa top-up (sandbox)" button="Top up" onSubmit={send('/mpesa/topup')} fields={[kes, ['phone', 'Phone 2547XXXXXXXX'], ['amount', 'Amount', 'number']]} />
         <button onClick={() => run('/mpesa/check')}>Check pending top-ups</button>
       </>}
+
+      {tab === 'Pay shop' && <Form title="Pay a shop by its account number" button="Pay" ask={v => `Pay ${v.amount} to ${v.toAccountNumber}?`} onSubmit={send('/transactions/transfer')}
+        fields={[['fromAccountNumber', 'From', options(usable)], ['toAccountNumber', 'Shop account number'], ['amount', 'Amount', 'number'], ['description', 'What for']]} />}
+
+      {tab === 'Airtime' && <Form title="Buy airtime (simulated)" button="Buy" ask={v => `Buy ${v.amount} airtime for ${v.reference}?`} onSubmit={(v, key) => send('/transactions/bill')({ ...v, biller: 'Airtime' }, key)}
+        fields={[kes, ['reference', 'Phone number'], ['amount', 'Amount', 'number']]} />}
+
+      {tab === 'Insure' && <Form title="Pay an insurance premium (simulated)" button="Pay premium" ask={v => `Pay ${v.amount} for policy ${v.reference}?`} onSubmit={(v, key) => send('/transactions/bill')({ ...v, biller: 'Insurance' }, key)}
+        fields={[kes, ['reference', 'Policy number'], ['amount', 'Premium', 'number']]} />}
+
+      {tab === 'Receive' && <List title="Share an account number to get paid" rows={usable} render={a => <><span>{a.currency} · {a.accountNumber}</span><button onClick={() => navigator.clipboard.writeText(a.accountNumber).then(() => setMessage('Copied'))}>Copy</button></>} />}
 
       {tab === 'Bills' && <Form title="Bills and airtime (simulated)" button="Pay" ask={v => `Pay ${v.amount} to ${v.biller}?`} onSubmit={send('/transactions/bill')}
         fields={[kes, ['biller', 'Biller', ['Airtime', 'Electricity', 'Water', 'Internet', 'TV'].map(x => [x, x])], ['reference', 'Phone or meter number'], ['amount', 'Amount', 'number']]} />}

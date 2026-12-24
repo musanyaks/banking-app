@@ -1,17 +1,18 @@
-:root{color-scheme:light dark;--brand:#0f766e;--card:#fff;--bg:#f1f5f4;--text:#10201e}
-@media(prefers-color-scheme:dark){:root{--card:#18211f;--bg:#0d1312;--text:#e8f0ee}}
+:root{color-scheme:light dark;--brand:#1e3a5f;--card:#fff;--bg:#f5f6fa;--text:#10201e}
+@media(prefers-color-scheme:dark){:root{--card:#152238;--bg:#0a1120;--text:#e8f0ee}}
 *{box-sizing:border-box}body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:12px 12px 90px;background:var(--bg);color:var(--text)}
 input,select,button{font:inherit;padding:11px;border-radius:10px;border:1px solid #8885;background:var(--card);color:var(--text)}
 button{background:var(--brand);color:#fff;border:0;cursor:pointer}form,label{display:grid;gap:6px}form{gap:12px}
 section{background:var(--card);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0001}h3{margin-top:0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #8883;overflow-wrap:anywhere}
 header{display:flex;justify-content:space-between;align-items:center}header div{display:grid}
-.balance{display:grid;gap:6px;background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff;border-radius:20px;padding:20px;margin:12px 0}
+.balance{display:grid;gap:6px;background:linear-gradient(135deg,#1e3a5f,#0b1f3a);color:#fff;border-radius:20px;padding:20px;margin:12px 0}
 .balance strong{font-size:1.8rem}.balance button{justify-self:start;background:#fff3}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tiles button,nav button{display:grid;justify-items:center;gap:4px;font-size:.75rem}
 .tiles button{background:var(--card);color:var(--text);padding:12px 4px;border-radius:16px}.tiles span{font-size:1.5rem}
 nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);padding:6px;box-shadow:0 -2px 10px #0002}
-nav button{background:none;color:var(--text);padding:6px}nav [aria-current=true]{color:#14b8a6;font-weight:700}
+nav button{background:none;color:var(--text);padding:6px}nav [aria-current=true]{color:#d4a017;font-weight:700}
 progress{width:100%}pre{white-space:pre-wrap}
 @media print{nav,header,form,button,input{display:none}}
+.logo{text-align:center}.logo span,.tiles span{color:#d4a017}.balance{border-bottom:4px solid #d4a017}label.check{display:flex;align-items:center}

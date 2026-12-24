@@ -15,6 +15,7 @@ const newKey = () => Date.now() + '-' + Math.random().toString(36).slice(2);
 
 /** fields: [name, label, type] or [name, label, [[value, text], ...]] */
 export function Form({ title, fields, button, onSubmit, ask }) {
+  const [show, setShow] = useState(false);
   const [key, setKey] = useState(newKey);
   const [busy, setBusy] = useState(false);
   async function submit(e) {
@@ -32,8 +33,9 @@ export function Form({ title, fields, button, onSubmit, ask }) {
       <form onSubmit={submit}>
         {fields.map(([name, label, type = 'text']) => Array.isArray(type)
           ? <label key={name}>{label}<select name={name} required>{type.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-          : <label key={name}>{label}<input name={name} type={type} step={type === 'number' ? '0.01' : undefined} min={type === 'number' ? '0.01' : undefined}
+          : <label key={name}>{label}<input name={name} type={type === 'password' && show ? 'text' : type} step={type === 'number' ? '0.01' : undefined} min={type === 'number' ? '0.01' : undefined}
               required={name !== 'description' && !(name === 'code' && button === 'Log in')} /></label>)}
+        {fields.some(f => f[2] === 'password') && <label className="check"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Show password</label>}
         <button disabled={busy}>{button}</button>
       </form>
     </section>
