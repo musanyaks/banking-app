@@ -30,6 +30,29 @@
 
 **Security:** JWT authentication, role-based access, account ownership checks, BCrypt password hashing, login lockout, duplicate-payment protection and secrets kept out of the code.
 
+## 🆕 Latest additions
+
+- **React customer app** with a mobile-style home screen (`frontend/`)
+- **Loan products** by employment status, with a calculator and automatic repayment
+- **Savings options**, including fixed deposits locked until maturity or manager release
+- **Airtime** by network, bills and insurance premiums (all simulated)
+- **KYC** with a lower daily limit until verified
+- **Virtual cards** (simulated) with freeze and per-purchase limit
+- **Password reset** with recovery codes
+- **Flyway** database migrations
+
+### Run the React app
+
+With the backend running, and Node.js 20 or newer:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Then open <http://localhost:5173>.
+
 ## 🛠 Technology stack
 
 | Layer | Tools |
@@ -180,11 +203,10 @@ MPESA_CALLBACK_TOKEN=
 
 ## 🗺 Roadmap
 
-- [ ] Flyway database migrations
-- [ ] Password reset and two-factor recovery codes
-- [ ] KYC
-- [ ] Virtual cards
-- [ ] React or Next.js front end, then mobile
+- [ ] Staff screens in React
+- [ ] Ledger as the source of balances
+- [ ] Native mobile app
+- [ ] Email or SMS notifications
 
 ## ⚠️ Known limitations
 
