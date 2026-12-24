@@ -121,6 +121,23 @@ class MoneyFlowTest {
     }
 
     @Test
+    void fixedDepositNeedsManagerReleaseBeforeWithdrawal() throws Exception {
+        String a = customer(), from = funded(a, 1000), admin = login("bankadmin", "Admin@Test1");
+        String fixed = call(post("/api/accounts"), a, Map.of("accountType", "FIXED_DEPOSIT", "currency", "KES"), 200)
+            .path("data").path("accountNumber").asText();
+        call(post("/api/transactions/transfer"), a,
+            Map.of("fromAccountNumber", from, "toAccountNumber", fixed, "amount", 500), 200);
+        call(post("/api/fixed/" + fixed + "/term"), a, Map.of("months", "6"), 200);
+        var out = Map.of("accountNumber", fixed, "amount", 100);
+        call(post("/api/transactions/withdraw"), admin, out, 400);
+        assertEquals(500, balance(a, fixed));
+        call(post("/api/fixed/" + fixed + "/request"), a, Map.of("reason", "School fees"), 200);
+        call(put("/api/bank/fixed/" + fixed + "?approve=true"), admin, null, 200);
+        call(post("/api/transactions/withdraw"), admin, out, 200);
+        assertEquals(400, balance(a, fixed));
+    }
+
+    @Test
     void transfersAreOwnerOnlyAndNotRepeated() throws Exception {
         String a = customer(), b = customer();
         String from = funded(a, 1000), to = account(b);

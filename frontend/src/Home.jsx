@@ -116,7 +116,7 @@ export default function Home({ user, onLogout }) {
           ['frequency', 'Every', ['DAILY', 'WEEKLY', 'MONTHLY'].map(x => [x, x])], ['startDate', 'Start date', 'date']]} />
       </>}
 
-      {tab === 'Goals' && <Savings goals={goals} accounts={accounts} from={from} usable={usable} options={options} send={send} run={run} askAmount={askAmount} />}
+      {tab === 'Goals' && <Savings goals={goals} accounts={accounts} from={from} usable={usable} options={options} send={send} run={run} askAmount={askAmount} token={token} />}
 
       {tab === 'Loans' && <Loans loans={loans} run={run} send={send} kes={kes} token={token} />}
 

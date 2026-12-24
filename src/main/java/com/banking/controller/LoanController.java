@@ -18,6 +18,7 @@ import java.util.*;
 @Transactional
 public class LoanController {
     private final LoanRepository loans;
+    private final com.banking.service.FixedDepositGuard fixedDeposits;
     private final AccountRepository accounts;
     private final TransactionRepository transactions;
 
@@ -123,7 +124,7 @@ public class LoanController {
             Loan loan = loans.findWithLockById(found.getId()).orElseThrow();
             Account a = accounts.findByAccountNumberForUpdate(loan.getAccountNumber()).orElseThrow();
             BigDecimal amount = loan.getAutoAmount().min(loan.getOutstanding());
-            if (a.getStatus() == Account.AccountStatus.ACTIVE && amount.compareTo(a.getAvailableBalance()) <= 0) {
+            if (a.getStatus() == Account.AccountStatus.ACTIVE && !fixedDeposits.locked(a) && amount.compareTo(a.getAvailableBalance()) <= 0) {
                 post(a, amount.negate(), Transaction.TransactionType.PAYMENT, "Loan repayment (automatic)");
                 loan.setOutstanding(loan.getOutstanding().subtract(amount));
                 if (loan.getOutstanding().signum() == 0) loan.setStatus("PAID");
