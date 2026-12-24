@@ -36,20 +36,20 @@ export default function Loans({ loans, run, send, kes, token }) {
         {['Apply', 'Repay', 'Automatic'].map(v => <button key={v} aria-pressed={v === view} onClick={() => setView(v)}>{v}</button>)}
       </div>
 
-      {view === 'Apply' && (active || pending
-        ? <section><p>You can apply again once your current loan is finished.</p></section>
-        : <>
-          <section>
-            <label>I am<select value={work} onChange={e => setWork(e.target.value)}>{WORK.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-            {open.map(p => <div className="row" key={p.code}>
-              <span><b>{p.title}</b><br /><small>{kesText(p.min)} to {kesText(p.max)} · {p.rate}% flat · {p.months} months</small></span>
-              <button aria-pressed={p.code === chosen?.code} onClick={() => setCode(p.code)}>{p.code === chosen?.code ? 'Selected' : 'Choose'}</button>
-            </div>)}
-          </section>
-          {chosen && <Form title={`Apply: ${chosen.title}`} button="Apply" fields={[kes, ['amount', 'Amount', 'number']]}
-            onSubmit={(v, key) => send('/loans')({ ...v, product: chosen.code, employment: work }, key)} />}
-        </>)}
-
+      {view === 'Apply' && <>
+        <section>
+          <h3>Loan products</h3>
+          {(active || pending) && <p>You can browse now and apply once your current loan is finished.</p>}
+          <label>I am<select value={work} onChange={e => setWork(e.target.value)}>{WORK.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+          {products.length === 0 && <p>Products could not be loaded. Rebuild the backend.</p>}
+          {open.map(p => <div className="row" key={p.code}>
+            <span><b>{p.title}</b><br /><small>{kesText(p.min)} to {kesText(p.max)} · {p.rate}% flat · {p.months} months</small></span>
+            {!active && !pending && <button aria-pressed={p.code === chosen?.code} onClick={() => setCode(p.code)}>{p.code === chosen?.code ? 'Selected' : 'Choose'}</button>}
+          </div>)}
+        </section>
+        {!active && !pending && chosen && <Form title={`Apply: ${chosen.title}`} button="Apply" fields={[kes, ['amount', 'Amount', 'number']]}
+          onSubmit={(v, key) => send('/loans')({ ...v, product: chosen.code, employment: work }, key)} />}
+      </>}
       {view !== 'Apply' && !active && <section><p>You have no active loan.</p></section>}
       {view === 'Repay' && active && <Form title="Repay your loan" button="Repay" ask={v => `Repay KES ${v.amount}?`}
         onSubmit={(v, key) => send('/transactions/loan-repay')(v, key)} fields={[id, ['amount', 'Amount', 'number']]} />}
