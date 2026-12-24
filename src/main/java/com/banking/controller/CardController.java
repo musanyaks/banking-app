@@ -65,7 +65,7 @@ public class CardController {
             .transactionReference("TXN" + UUID.randomUUID().toString().replace("-", "").substring(0, 15).toUpperCase())
             .account(a).transactionType(Transaction.TransactionType.PAYMENT)
             .status(Transaction.TransactionStatus.COMPLETED).amount(amount.negate()).balanceAfter(a.getBalance())
-            .description("Card " + card.getMasked().substring(15) + " at " + shop + " (simulated)").build());
+            .description("Card **** " + card.getMasked().substring(15) + " at " + shop + " (simulated)").build());
         return ApiResponse.success(null, "Purchase approved");
     }
 
