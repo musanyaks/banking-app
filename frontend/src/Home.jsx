@@ -3,6 +3,7 @@ import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, P
   House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
 import Loans from './Loans.jsx';
+import Alerts from './Alerts.jsx';
 import Airtime from './Airtime.jsx';
 import Savings from './Savings.jsx';
 
@@ -24,12 +25,11 @@ export default function Home({ user, onLogout }) {
   const goals = get(null, '/goals') || [];
   const accounts = (get(null, '/accounts') || []).map(a => ({ ...a, goal: goals.find(g => g.goalAccountNumber === a.accountNumber)?.name }));
   const saved = get('Transfer', '/beneficiaries') || [];
-  const orders = get('Standing orders', '/standing-orders') || [];
-  const loans = get('Loans', '/loans') || [];
+  const orders = get(tab === 'Alerts' ? null : 'Standing orders', '/standing-orders') || [];
+  const loans = get(tab === 'Alerts' ? null : 'Loans', '/loans') || [];
   const cards = get('Cards', '/cards') || [];
   const history = get('History', '/transactions/user?size=100')?.content || [];
   const chat = get('Support', '/support') || [];
-  const alerts = get('Alerts', '/notifications') || [];
   const kyc = get('Profile', '/kyc');
   const [search, setSearch] = useState('');
   const [hidden, setHidden] = useState(true);
@@ -137,7 +137,7 @@ export default function Home({ user, onLogout }) {
         <Form title="Contact the bank" button="Send" onSubmit={send('/support')} fields={[['text', 'Message']]} />
       </>}
 
-      {tab === 'Alerts' && <List title="Notifications" rows={alerts} render={n => <span>{day(n.createdAt)} · {n.message}</span>} />}
+      {tab === 'Alerts' && <Alerts user={user} loans={loans} orders={orders} />}
 
       {tab === 'Profile' && <>
         <section><h3>Identity check: {kyc || '…'}</h3></section>
