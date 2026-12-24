@@ -120,7 +120,7 @@ export default function Home({ user, onLogout }) {
         <Form title="New goal" button="Create" onSubmit={send('/goals')} fields={[['name', 'Goal name'], ['target', 'Target', 'number'], from]} />
       </>}
 
-      {tab === 'Loans' && <Loans loans={loans} run={run} send={send} kes={kes} />}
+      {tab === 'Loans' && <Loans loans={loans} run={run} send={send} kes={kes} token={token} />}
 
       {tab === 'Cards' && <>
         <List title="Virtual cards (simulated)" rows={cards} render={c => <><span>{c.masked} · limit {c.purchaseLimit} · {c.frozen ? 'FROZEN' : 'ACTIVE'}</span>

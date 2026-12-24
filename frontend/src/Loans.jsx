@@ -1,14 +1,19 @@
 import { useState } from 'react';
-import { Form, List } from './lib.jsx';
+import { Form, List, useData } from './lib.jsx';
 
-const LIMIT = 50000;
+const WORK = [['EMPLOYED', 'Employed'], ['SELF_EMPLOYED', 'Self-employed'], ['UNEMPLOYED', 'Not employed or student']];
 const kesText = n => 'KES ' + Number(n).toLocaleString('en-KE', { minimumFractionDigits: 2 });
 
-export default function Loans({ loans, run, send, kes }) {
+export default function Loans({ loans, run, send, kes, token }) {
+  const products = useData('/loans/products', token, 0) || [];
+  const [work, setWork] = useState('EMPLOYED');
+  const [code, setCode] = useState('');
+  const open = products.filter(p => p.eligible.includes(work));
+  const chosen = open.find(p => p.code === code) || open[0];
   const [view, setView] = useState('Apply');
   const active = loans.find(l => l.status === 'ACTIVE');
   const pending = loans.find(l => l.status === 'PENDING');
-  const total = active ? active.amount * 1.1 : 0;
+  const total = active ? Number(active.total ?? active.amount * 1.1) : 0;
   const id = active && ['loanId', 'Loan', [[active.id, `Owing ${kesText(active.outstanding)}`]]];
 
   return (
@@ -21,9 +26,9 @@ export default function Loans({ loans, run, send, kes }) {
           <p>Repaid {kesText(total - active.outstanding)} of {kesText(total)}</p>
           {active.nextDue && <p>Automatic: {kesText(active.autoAmount)} on {active.nextDue}</p>}
         </> : <>
-          <small>You can apply for</small>
-          <h2>{kesText(pending ? 0 : LIMIT)}</h2>
-          <p>{pending ? `Your application for ${kesText(pending.amount)} is awaiting approval.` : 'Flat 10% charge. One loan at a time. Subject to approval.'}</p>
+          <small>Loan status</small>
+          <h2>{pending ? 'Awaiting approval' : 'No active loan'}</h2>
+          <p>{pending ? `Application for ${kesText(pending.amount)}.` : 'Choose a product below. One loan at a time, subject to approval.'}</p>
         </>}
       </section>
 
@@ -33,7 +38,17 @@ export default function Loans({ loans, run, send, kes }) {
 
       {view === 'Apply' && (active || pending
         ? <section><p>You can apply again once your current loan is finished.</p></section>
-        : <Form title="Apply for a loan" button="Apply" onSubmit={send('/loans')} fields={[kes, ['amount', 'Amount (500 to 50,000)', 'number']]} />)}
+        : <>
+          <section>
+            <label>I am<select value={work} onChange={e => setWork(e.target.value)}>{WORK.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+            {open.map(p => <div className="row" key={p.code}>
+              <span><b>{p.title}</b><br /><small>{kesText(p.min)} to {kesText(p.max)} · {p.rate}% flat · {p.months} months</small></span>
+              <button aria-pressed={p.code === chosen?.code} onClick={() => setCode(p.code)}>{p.code === chosen?.code ? 'Selected' : 'Choose'}</button>
+            </div>)}
+          </section>
+          {chosen && <Form title={`Apply: ${chosen.title}`} button="Apply" fields={[kes, ['amount', 'Amount', 'number']]}
+            onSubmit={(v, key) => send('/loans')({ ...v, product: chosen.code, employment: work }, key)} />}
+        </>)}
 
       {view !== 'Apply' && !active && <section><p>You have no active loan.</p></section>}
       {view === 'Repay' && active && <Form title="Repay your loan" button="Repay" ask={v => `Repay KES ${v.amount}?`}
@@ -43,7 +58,7 @@ export default function Loans({ loans, run, send, kes }) {
         {active.nextDue && <button onClick={() => run(`/loans/${active.id}/auto`, { amount: '0' })}>Turn off</button>}
       </>}
 
-      <List title="Loan history" rows={loans} render={l => <><span>{kesText(l.amount)}</span><b>{l.status}</b></>} />
+      <List title="Loan history" rows={loans} render={l => <><span>{products.find(p => p.code === l.product)?.title || 'Loan'} · {kesText(l.amount)}</span><b>{l.status}</b></>} />
     </>
   );
 }

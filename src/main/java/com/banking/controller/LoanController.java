@@ -26,6 +26,13 @@ public class LoanController {
         return ApiResponse.success(loans.findByOwner(me.getUsername()), "OK");
     }
 
+    @GetMapping("/api/loans/products")
+    public ApiResponse<List<Map<String, Object>>> products() {
+        return ApiResponse.success(Arrays.stream(LoanProduct.values()).map(x -> Map.<String, Object>of(
+            "code", x.name(), "title", x.title, "min", x.min, "max", x.max,
+            "rate", x.rate, "months", x.months, "eligible", x.eligible)).toList(), "OK");
+    }
+
     @PostMapping("/api/loans")
     public ApiResponse<Loan> apply(@AuthenticationPrincipal UserDetails me, @RequestBody Map<String, String> body) {
         String number = body.getOrDefault("accountNumber", "");
@@ -35,15 +42,26 @@ public class LoanController {
         Account a = accounts.findByAccountNumberForUpdate(number).orElseThrow();
         if (!"KES".equals(a.getCurrency())) throw new AccountException("Choose a KES account");
         BigDecimal amount = money(body.get("amount"));
-        if (amount.compareTo(new BigDecimal("500")) < 0 || amount.compareTo(new BigDecimal("50000")) > 0)
-            throw new AccountException("Borrow between KES 500 and 50000");
+        LoanProduct product = Arrays.stream(LoanProduct.values())
+            .filter(x -> x.name().equals(body.getOrDefault("product", "QUICK"))).findFirst()
+            .orElseThrow(() -> new AccountException("Unknown loan product"));
+        String employment = body.getOrDefault("employment", "EMPLOYED");
+        if (!product.eligible.contains(employment))
+            throw new AccountException(product.title + " is not open to this employment status");
+        if (amount.compareTo(product.min) < 0 || amount.compareTo(product.max) > 0)
+            throw new AccountException("Borrow between KES " + product.min + " and " + product.max);
         if (loans.existsByOwnerAndStatusIn(me.getUsername(), List.of("PENDING", "ACTIVE")))
             throw new AccountException("You already have a loan or application");
         Loan loan = new Loan();
         loan.setOwner(me.getUsername());
         loan.setAccountNumber(number);
         loan.setAmount(amount);
-        loan.setOutstanding(amount.multiply(new BigDecimal("1.10")).setScale(2, RoundingMode.HALF_UP));
+        BigDecimal total = amount.add(amount.multiply(product.rate).movePointLeft(2)).setScale(2, RoundingMode.HALF_UP);
+        loan.setProduct(product.name());
+        loan.setEmployment(employment);
+        loan.setMonths(product.months);
+        loan.setTotal(total);
+        loan.setOutstanding(total);
         return ApiResponse.success(loans.save(loan), "Application sent");
     }
 
