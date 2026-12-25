@@ -10,10 +10,6 @@ import Alerts from './Alerts.jsx';
 import Airtime from './Airtime.jsx';
 import Savings from './Savings.jsx';
 
-// service menu: [tab, label, icon, group]
-const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Mobile', 'Mobile money', Smartphone, 'Pay'], ['Pay shop', 'Pay a shop', Store, 'Pay'], ['Airtime', 'Buy airtime', Smartphone, 'Pay'], ['Bills', 'Pay bills', ReceiptText, 'Pay'],
-  ['Top up', 'Top up', CirclePlus, 'Money'], ['Receive', 'Receive', Download, 'Money'], ['Goals', 'Save', PiggyBank, 'Money'], ['Loans', 'Borrow', HandCoins, 'Money'],
-  ['Insure', 'Insure', Umbrella, 'More'], ['Cards', 'Cards', CreditCard, 'More'], ['Standing orders', 'Schedule', CalendarClock, 'More'], ['Support', 'Help', Headset, 'More']];
 const BOTTOM = [['Accounts', House, 'Home'], ['Transact', Send, 'Transact'], ['History', History, 'History'], ['Alerts', Bell, 'Alerts'], ['Profile', UserRound, 'Profile']];
 
 const day = v => (v || '').slice(0, 16).replace('T', ' ');
@@ -85,20 +81,23 @@ export default function Home({ user, onLogout }) {
           {accounts.length === 0 && <div className="balance"><small>No account yet</small><span>Open one below.</span></div>}
         </div>
         <div className="shortcuts">
-          {[['Transact', 'Transact', ArrowLeftRight], ['Loans', 'Borrow', HandCoins], ['Goals', 'Save', PiggyBank], ['Airtime', 'Airtime', Smartphone]].map(([t, label, Icon]) =>
-            <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={22} />{label}</button>)}
+          {[['PayHub', 'Pay', ReceiptText], ['Airtime', 'Airtime', Smartphone], ['Transact', 'Transact', ArrowLeftRight],
+            ['Loans', 'Borrow', HandCoins], ['Goals', 'Save', PiggyBank], ['Insure', 'Insure', Umbrella]].map(([t, label, Icon]) =>
+            <button key={label} onClick={() => go(t)}><Icon aria-hidden="true" size={22} />{label}</button>)}
+          <button onClick={() => go('AllAccounts')}><CreditCard aria-hidden="true" size={22} />Accounts</button>
         </div>
-        {['Pay', 'Money', 'More'].map(group => <section key={group}><h3>{group === 'Money' ? 'My money' : group}</h3>
-          <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, Icon]) => <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={24} strokeWidth={1.75} />{label}</button>)}</div></section>)}
       </>}
-      {tab !== 'Accounts' && <h2>{({ Alerts: 'Notifications', Goals: 'Save', Own: 'Between my accounts', Mobile: 'Mobile money', Loans: 'Borrow' })[tab] || tab}</h2>}
+      {tab !== 'Accounts' && <h2>{({ Alerts: 'Notifications', Goals: 'Save', AllAccounts: 'Accounts', PayHub: 'Pay', Own: 'Between my accounts', Mobile: 'Mobile money', Loans: 'Borrow' })[tab] || tab}</h2>}
       <p role="status">{message}</p>
 
-      {tab === 'Accounts' && <>
+      {tab === 'AllAccounts' && <>
+        <button onClick={() => go('Cards')}>Manage my cards</button>
         <List title="My accounts" rows={accounts} render={a => <><span>{a.goal ? `Goal: ${a.goal}` : a.accountType} · {a.accountNumber} · {a.status}</span><b>{a.currency} {money(Number(a.balance))}</b></>} />
         <Form title="Open an account" button="Open" onSubmit={send('/accounts')} fields={[
           ['accountType', 'Type', ['SAVINGS', 'CHECKING', 'BUSINESS', 'FIXED_DEPOSIT'].map(x => [x, x])], ['currency', 'Currency', [['KES', 'KES'], ['USD', 'USD']]]]} />
       </>}
+
+      {tab === 'PayHub' && <Transact key="pay" start="Pay" go={go} saved={saved} usable={usable} options={options} send={send} />}
 
       {tab === 'Transact' && <Transact go={go} saved={saved} usable={usable} options={options} send={send} />}
 
