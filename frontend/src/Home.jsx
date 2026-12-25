@@ -3,6 +3,7 @@ import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, P
   House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
 import Loans from './Loans.jsx';
+import Transact from './Transact.jsx';
 import Bills from './Bills.jsx';
 import MobileMoney from './MobileMoney.jsx';
 import Alerts from './Alerts.jsx';
@@ -13,7 +14,7 @@ import Savings from './Savings.jsx';
 const SERVICES = [['Transfer', 'Send money', ArrowLeftRight, 'Pay'], ['Mobile', 'Mobile money', Smartphone, 'Pay'], ['Pay shop', 'Pay a shop', Store, 'Pay'], ['Airtime', 'Buy airtime', Smartphone, 'Pay'], ['Bills', 'Pay bills', ReceiptText, 'Pay'],
   ['Top up', 'Top up', CirclePlus, 'Money'], ['Receive', 'Receive', Download, 'Money'], ['Goals', 'Save', PiggyBank, 'Money'], ['Loans', 'Borrow', HandCoins, 'Money'],
   ['Insure', 'Insure', Umbrella, 'More'], ['Cards', 'Cards', CreditCard, 'More'], ['Standing orders', 'Schedule', CalendarClock, 'More'], ['Support', 'Help', Headset, 'More']];
-const BOTTOM = [['Accounts', House, 'Home'], ['Transfer', Send, 'Send'], ['History', History, 'History'], ['Alerts', Bell, 'Alerts'], ['Profile', UserRound, 'Profile']];
+const BOTTOM = [['Accounts', House, 'Home'], ['Transact', Send, 'Transact'], ['History', History, 'History'], ['Alerts', Bell, 'Alerts'], ['Profile', UserRound, 'Profile']];
 
 const day = v => (v || '').slice(0, 16).replace('T', ' ');
 
@@ -26,7 +27,7 @@ export default function Home({ user, onLogout }) {
 
   const goals = get(null, '/goals') || [];
   const accounts = (get(null, '/accounts') || []).map(a => ({ ...a, goal: goals.find(g => g.goalAccountNumber === a.accountNumber)?.name }));
-  const saved = get('Transfer', '/beneficiaries') || [];
+  const saved = get(tab === 'Transact' ? null : 'Transfer', '/beneficiaries') || [];
   const orders = get(tab === 'Alerts' ? null : 'Standing orders', '/standing-orders') || [];
   const loans = get(tab === 'Alerts' ? null : 'Loans', '/loans') || [];
   const cards = get('Cards', '/cards') || [];
@@ -81,7 +82,7 @@ export default function Home({ user, onLogout }) {
         {['Pay', 'Money', 'More'].map(group => <section key={group}><h3>{group === 'Money' ? 'My money' : group}</h3>
           <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, Icon]) => <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={24} strokeWidth={1.75} />{label}</button>)}</div></section>)}
       </>}
-      {tab !== 'Accounts' && <h2>{({ Alerts: 'Notifications', Goals: 'Save', Mobile: 'Mobile money', Loans: 'Borrow' })[tab] || tab}</h2>}
+      {tab !== 'Accounts' && <h2>{({ Alerts: 'Notifications', Goals: 'Save', Own: 'Between my accounts', Mobile: 'Mobile money', Loans: 'Borrow' })[tab] || tab}</h2>}
       <p role="status">{message}</p>
 
       {tab === 'Accounts' && <>
@@ -89,6 +90,12 @@ export default function Home({ user, onLogout }) {
         <Form title="Open an account" button="Open" onSubmit={send('/accounts')} fields={[
           ['accountType', 'Type', ['SAVINGS', 'CHECKING', 'BUSINESS', 'FIXED_DEPOSIT'].map(x => [x, x])], ['currency', 'Currency', [['KES', 'KES'], ['USD', 'USD']]]]} />
       </>}
+
+      {tab === 'Transact' && <Transact go={go} saved={saved} usable={usable} options={options} send={send} />}
+
+      {tab === 'Own' && (usable.length < 2 ? <section><p>You need two active accounts. Open another one from Home.</p></section>
+        : <Form title="Between my accounts" button="Move" ask={v => `Move ${v.amount} to ${v.toAccountNumber}?`} onSubmit={send('/transactions/transfer')}
+            fields={[['fromAccountNumber', 'From', options(usable)], ['toAccountNumber', 'To', options([...usable].reverse())], ['amount', 'Amount', 'number']]} />)}
 
       {tab === 'Transfer' && <>
         <Form title="Send money" button="Transfer" ask={v => `Send ${v.amount} to ${v.toAccountNumber}?`} onSubmit={send('/transactions/transfer')}
