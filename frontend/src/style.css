@@ -23,3 +23,9 @@ progress{width:100%}pre{white-space:pre-wrap}
 .segments.two{grid-template-columns:repeat(2,1fr)}
 button.menu{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;color:var(--text);padding:14px 0;border-bottom:1px solid #8883;border-radius:0}.menu svg{flex:none;color:#d4a017}.menu span{display:grid;flex:1}.menu em{font-style:normal;font-size:1.4rem}button.menu.banner{background:var(--card);border:1px solid #d4a017;border-radius:16px;padding:16px}
 header .avatar{width:44px;height:44px;border-radius:14px;padding:0;background:#d4a017;color:#0b1f3a;font-weight:700}header>div{flex:1;margin-left:10px}.cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory}.cards .balance{flex:0 0 85%;scroll-snap-align:start}.shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.shortcuts button{display:grid;justify-items:center;gap:6px;font-size:.8rem;border-radius:14px}
+/* larger, full-height layout */
+html{font-size:17px}
+body{max-width:560px;min-height:100vh;min-height:100dvh;padding:18px 18px 110px}
+nav{max-width:560px;padding:12px 6px}
+.balance{min-height:170px;align-content:center;padding:24px}.balance strong{font-size:2.2rem}
+.shortcuts{gap:14px;margin-top:18px}.shortcuts button{min-height:100px;align-content:center;font-size:.9rem}.shortcuts svg{width:30px;height:30px}
