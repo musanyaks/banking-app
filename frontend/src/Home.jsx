@@ -67,17 +67,26 @@ export default function Home({ user, onLogout }) {
   return (
     <>
       <header>
-        <div><small>{new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}</small><b>{user.username}</b></div>
+        <button className="avatar" aria-label="Profile" onClick={() => go('Profile')}>{user.username.slice(0, 2).toUpperCase()}</button>
+        <div><small>{new Date().getMonth() === 11 ? 'Happy holidays' : new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'}</small><b>{user.username}</b></div>
         <span className="actions">
           <button aria-label="Notifications" onClick={() => go('Alerts')}><Bell size={20} aria-hidden="true" /></button>
           <button onClick={onLogout}>Log out</button>
         </span>
       </header>
       {tab === 'Accounts' && <>
-        <div className="balance">
-          <small>Total balance</small>
-          {(Object.keys(totals).length ? Object.entries(totals) : [['KES', 0]]).map(([c, n]) => <strong key={c}>{c} {money(n)}</strong>)}
-          <button onClick={() => setHidden(h => !h)}>{hidden ? 'Show' : 'Hide'}</button>
+        <div className="row"><b>Accounts</b><button onClick={() => setHidden(h => !h)}>{hidden ? 'Show balances' : 'Hide balances'}</button></div>
+        <div className="cards">
+          {accounts.filter(x => !x.goal).map(x => <div className="balance" key={x.accountNumber}>
+            <small>{String(x.accountType || 'ACCOUNT').replace('_', ' ')}</small>
+            <strong>{x.currency} {money(Number(x.balance))}</strong>
+            <span>{x.accountNumber}</span>
+          </div>)}
+          {accounts.length === 0 && <div className="balance"><small>No account yet</small><span>Open one below.</span></div>}
+        </div>
+        <div className="shortcuts">
+          {[['Transact', 'Transact', ArrowLeftRight], ['Loans', 'Borrow', HandCoins], ['Goals', 'Save', PiggyBank], ['Airtime', 'Airtime', Smartphone]].map(([t, label, Icon]) =>
+            <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={22} />{label}</button>)}
         </div>
         {['Pay', 'Money', 'More'].map(group => <section key={group}><h3>{group === 'Money' ? 'My money' : group}</h3>
           <div className="tiles">{SERVICES.filter(x => x[3] === group).map(([t, label, Icon]) => <button key={t} onClick={() => go(t)}><Icon aria-hidden="true" size={24} strokeWidth={1.75} />{label}</button>)}</div></section>)}
