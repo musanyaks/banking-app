@@ -17,7 +17,7 @@ import java.util.*;
 @RestController
 @RequiredArgsConstructor
 public class BillController {
-    private static final Set<String> BILLERS = Set.of("Airtime", "Electricity", "Water", "Internet", "TV", "Insurance", "Mobile money");
+    private static final Set<String> BILLERS = Set.of("Airtime", "Electricity", "Water", "Internet", "TV", "Insurance", "Mobile money", "Government", "Education", "Other");
     private final AccountRepository accounts;
     private final TransactionRepository transactions;
     private final KycRepository kyc;

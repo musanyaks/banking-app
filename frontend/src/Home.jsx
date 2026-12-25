@@ -3,6 +3,7 @@ import { ArrowLeftRight, Store, Smartphone, ReceiptText, CirclePlus, Download, P
   House, Send, History, Bell, UserRound } from 'lucide-react';
 import { api, Form, List, useData } from './lib.jsx';
 import Loans from './Loans.jsx';
+import Bills from './Bills.jsx';
 import MobileMoney from './MobileMoney.jsx';
 import Alerts from './Alerts.jsx';
 import Airtime from './Airtime.jsx';
@@ -113,8 +114,7 @@ export default function Home({ user, onLogout }) {
 
       {tab === 'Receive' && <List title="Share an account number to get paid" rows={usable} render={a => <><span>{a.currency} · {a.accountNumber}</span><button onClick={() => navigator.clipboard.writeText(a.accountNumber).then(() => setMessage('Copied'))}>Copy</button></>} />}
 
-      {tab === 'Bills' && <Form title="Bills and airtime (simulated)" button="Pay" ask={v => `Pay ${v.amount} to ${v.biller}?`} onSubmit={send('/transactions/bill')}
-        fields={[kes, ['biller', 'Biller', ['Airtime', 'Electricity', 'Water', 'Internet', 'TV'].map(x => [x, x])], ['reference', 'Phone or meter number'], ['amount', 'Amount', 'number']]} />}
+      {tab === 'Bills' && <Bills kes={kes} send={send} setMessage={setMessage} />}
 
       {tab === 'Standing orders' && <>
         <List title="Standing orders" rows={orders} render={o => <><span>{o.amount} to {o.toAccount}, {o.frequency}, next {o.nextRun}. {o.lastResult}</span><button onClick={() => run('/standing-orders/' + o.id, null, { method: 'DELETE' })}>Cancel</button></>} />
